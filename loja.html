@@ -6390,16 +6390,26 @@
             if (!searchQuery) {
                 let mostOrdered = allAvailable.filter(p => p.f || String(p.description || '').toLowerCase().includes('mais pedido'));
                 if (mostOrdered.length === 0 && allAvailable.length >= 4) {
-                    mostOrdered = allAvailable.slice(0, 5);
+                    mostOrdered = allAvailable.slice(0, 8);
                 }
                 if (mostOrdered.length > 0) {
                     html += `
                     <section class="pt-2 pb-5 border-b border-slate-100 dark:border-slate-800">
-                        <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-3">
-                            <i data-lucide="flame" class="w-4 h-4" style="color: ${accent}"></i>
-                            <span>Mais pedidos</span>
-                        </h2>
-                        <div class="flex gap-3 overflow-x-auto scrollbar-hide pb-1 snap-x snap-mandatory">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                                <i data-lucide="flame" class="w-4 h-4" style="color: ${accent}"></i>
+                                <span>Mais pedidos</span>
+                            </h2>
+                            <div id="cardapio-most-arrows" class="hidden items-center gap-1.5 shrink-0">
+                                <button type="button" id="cardapio-most-prev" onclick="window.scrollCardapioMostOrdered(-1)" class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center shadow-xs transition-all active-scale cursor-pointer disabled:opacity-35 disabled:cursor-default" aria-label="Anterior">
+                                    <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" id="cardapio-most-next" onclick="window.scrollCardapioMostOrdered(1)" class="w-8 h-8 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center shadow-xs transition-all active-scale cursor-pointer disabled:opacity-35 disabled:cursor-default" aria-label="Próximo">
+                                    <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="cardapio-most-track" onscroll="window.updateCardapioMostOrderedArrows()" class="flex gap-3 overflow-x-auto scrollbar-hide pb-1 snap-x snap-mandatory scroll-smooth">
                             ${mostOrdered.map(p => {
                                 const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '';
                                 const isOut = hasStock && parseInt(p.stock, 10) <= 0;
@@ -6470,7 +6480,43 @@
 
             container.innerHTML = html;
             if (window.lucide) lucide.createIcons();
+            requestAnimationFrame(() => window.updateCardapioMostOrderedArrows());
         };
+
+        window.scrollCardapioMostOrdered = function(direction) {
+            const track = document.getElementById('cardapio-most-track');
+            if (!track) return;
+            const step = Math.max(220, Math.round(track.clientWidth * 0.75));
+            track.scrollBy({ left: step * direction, behavior: 'smooth' });
+        };
+
+        window.updateCardapioMostOrderedArrows = function() {
+            const track = document.getElementById('cardapio-most-track');
+            const arrows = document.getElementById('cardapio-most-arrows');
+            const prevBtn = document.getElementById('cardapio-most-prev');
+            const nextBtn = document.getElementById('cardapio-most-next');
+            if (!track || !arrows) return;
+
+            const hasOverflow = track.scrollWidth > track.clientWidth + 4;
+            if (hasOverflow) {
+                arrows.classList.remove('hidden');
+                arrows.classList.add('flex');
+                if (prevBtn) prevBtn.disabled = track.scrollLeft <= 4;
+                if (nextBtn) nextBtn.disabled = (track.scrollLeft + track.clientWidth) >= (track.scrollWidth - 4);
+            } else {
+                arrows.classList.add('hidden');
+                arrows.classList.remove('flex');
+            }
+        };
+
+        if (!window._cardapioMostResizeBound) {
+            window._cardapioMostResizeBound = true;
+            window.addEventListener('resize', () => {
+                if (typeof isCardapioStore === 'function' && isCardapioStore()) {
+                    window.updateCardapioMostOrderedArrows();
+                }
+            });
+        }
 
         window.scrollToCardapioCategory = function(idx, catName) {
             window.cardapioActiveCategory = catName;

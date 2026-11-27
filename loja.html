@@ -5,6 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="no-referrer-when-downgrade">
     <title>Carregando Catálogo...</title>
+    <script>
+        (function () {
+            window.__pwaDeferredPrompt = null;
+            window.__pwaIsStandalone = Boolean(
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                window.navigator.standalone === true ||
+                (document.referrer && document.referrer.indexOf('android-app://') !== -1)
+            );
+            window.addEventListener('beforeinstallprompt', function (e) {
+                e.preventDefault();
+                window.__pwaDeferredPrompt = e;
+                if (typeof window.__onPwaPromptReady === 'function') {
+                    window.__onPwaPromptReady();
+                }
+            });
+            window.addEventListener('appinstalled', function () {
+                window.__pwaIsStandalone = true;
+                window.__pwaDeferredPrompt = null;
+                if (typeof window.__onPwaAppInstalled === 'function') {
+                    window.__onPwaAppInstalled();
+                }
+            });
+        })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -1444,11 +1468,12 @@
         async function decodeData() {
             try {
                 const urlParams = new URLSearchParams(window.location.search);
-                const storeId = urlParams.get('id');
+                const storeId = (urlParams.get('id') || urlParams.get('s') || '').trim();
                 if (!storeId) {
                     window.location.href = "index.html";
                     return null;
                 }
+                window.__currentStoreId = storeId;
 
                 const { doc, getDoc } = window.firebaseUtils;
                 const docSnap = await getDoc(doc(window.db, "stores", storeId));
@@ -1699,7 +1724,7 @@
         window.saveCart = function() {
             try {
                 const urlParams = new URLSearchParams(window.location.search);
-                const storeId = urlParams.get('id');
+                const storeId = urlParams.get('id') || urlParams.get('s');
                 const key = storeId ? ('cart_' + storeId) : 'cart_default';
                 localStorage.setItem(key, JSON.stringify(cart));
             } catch (e) {
@@ -1710,7 +1735,7 @@
         window.loadCart = function() {
             try {
                 const urlParams = new URLSearchParams(window.location.search);
-                const storeId = urlParams.get('id');
+                const storeId = urlParams.get('id') || urlParams.get('s');
                 const key = storeId ? ('cart_' + storeId) : 'cart_default';
                 const saved = localStorage.getItem(key);
                 if (saved) {
@@ -3700,6 +3725,7 @@
             const ohStatus = window.checkStoreOperatingStatus(storeData.oh);
 
             app.innerHTML = `
+                <div id="pwa-install-banner-slot"></div>
                 ${mesaBanner}
                 ${!ohStatus.isOpen ? `
                 <div onclick="window.openOperatingHoursModal()" class="bg-red-600 hover:bg-red-700 text-white py-3 px-4 text-center font-black uppercase tracking-wider text-[11px] sm:text-xs z-30 relative cursor-pointer shadow-md transition-all flex items-center justify-center gap-2">
@@ -4644,6 +4670,9 @@
             window.loadCart();
             renderStore();
             updateCartUI();
+            if (typeof window.initStorePWA === 'function') {
+                window.initStorePWA(window.__currentStoreId, storeData);
+            }
         };
     </script>
     <!-- BANNER / BOTÃO FLUTUANTE DE NOTIFICAÇÕES PUSH -->
@@ -5446,10 +5475,10 @@
                     sessionStorage.removeItem('push_banner_temp_dismissed');
                     window.dismissPushBanner();
                     
-                    // Registra service worker
+                    // Registra service worker com escopo da loja
                     if ('serviceWorker' in navigator) {
                         try {
-                            await navigator.serviceWorker.register('/sw.js');
+                            await navigator.serviceWorker.register('/sw.js', { scope: '/loja.html', updateViaCache: 'none' });
                         } catch(e) {
                             console.warn("Service worker register fallback:", e);
                         }
@@ -5835,6 +5864,373 @@
                 });
             }
         });
+    </script>
+
+    <!-- MODAL DE INSTALAÇÃO PARA IPHONE / IPAD (iOS SAFARI) -->
+    <div id="pwa-ios-modal" class="fixed inset-0 z-[1200] bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if (event.target === this) window.closePwaIosModal()">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-3xl w-full max-w-sm p-6 shadow-2xl relative animate-scale-up">
+            <button type="button" onclick="window.closePwaIosModal()" aria-label="Fechar" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-colors cursor-pointer">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+
+            <div class="flex items-center gap-3.5 mb-4 pr-8">
+                <img id="pwa-ios-store-icon" src="" alt="Ícone da loja" class="w-14 h-14 rounded-2xl object-contain bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-1 shrink-0 shadow-sm">
+                <div class="min-w-0">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-slate-400 block">Instalar no iPhone / iPad</span>
+                    <h3 id="pwa-ios-store-name" class="text-base font-black text-slate-900 dark:text-white truncate leading-tight">Aplicativo da Loja</h3>
+                </div>
+            </div>
+
+            <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mb-4">
+                No iPhone e iPad, a instalação na tela inicial é feita diretamente pelo menu do navegador Safari com o ícone e o nome desta loja:
+            </p>
+
+            <div class="space-y-3 bg-slate-50 dark:bg-slate-800/70 rounded-2xl p-4 border border-slate-100 dark:border-slate-700/80 text-xs text-slate-700 dark:text-slate-200">
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full text-white font-black text-[11px] flex items-center justify-center shrink-0" id="pwa-ios-step1-badge" style="background-color: #f97316;">1</span>
+                    <div>
+                        <p class="font-bold leading-snug">Toque no botão <strong>Compartilhar</strong> <span class="inline-flex items-center justify-center px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-[10px] font-black mx-0.5">⬆️</span> na barra do Safari.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full text-white font-black text-[11px] flex items-center justify-center shrink-0" id="pwa-ios-step2-badge" style="background-color: #f97316;">2</span>
+                    <div>
+                        <p class="font-bold leading-snug">Role as opções e toque em <strong>"Adicionar à Tela de Início"</strong>.</p>
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="w-6 h-6 rounded-full text-white font-black text-[11px] flex items-center justify-center shrink-0" id="pwa-ios-step3-badge" style="background-color: #f97316;">3</span>
+                    <div>
+                        <p class="font-bold leading-snug">Toque em <strong>Adicionar</strong> no canto superior direito para concluir.</p>
+                    </div>
+                </div>
+            </div>
+
+            <p id="pwa-ios-browser-hint" class="hidden mt-3 text-[11px] text-amber-600 dark:text-amber-400 font-semibold leading-snug">
+                Dica: se você abriu este link dentro de outro app (Instagram/WhatsApp/Chrome), toque em "Abrir no Safari" primeiro.
+            </p>
+
+            <button type="button" onclick="window.closePwaIosModal()" class="mt-5 w-full py-3 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-black text-xs uppercase tracking-wider cursor-pointer active-scale transition-all">
+                Entendi
+            </button>
+        </div>
+    </div>
+
+    <!-- CONTROLADOR PWA MULTILOJAS (EXCLUSIVO DE LOJA INDIVIDUAL) -->
+    <script>
+        (function () {
+            const DISMISS_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 dias
+            let activePwaStoreId = null;
+            let activePwaStore = null;
+
+            function isStoreActiveAndValid(store) {
+                if (!store) return false;
+                const isLifetime = store.isLifetime === true || store.isLifetime === 'true' || store.plan === 'lifetime';
+                const expiresAtRaw = store.expiresAt || store.createdAt;
+                const expiresAt = expiresAtRaw ? new Date(expiresAtRaw) : null;
+                const isExpired = isLifetime ? false : (expiresAt && !isNaN(expiresAt.getTime()) ? (new Date() > expiresAt) : false);
+                const isBlocked = store.status === 'blocked' || store.isResellerSuspended === true;
+                return !isExpired && !isBlocked;
+            }
+
+            function detectIOSDevice() {
+                const ua = window.navigator.userAgent || '';
+                return /iPhone|iPad|iPod/i.test(ua) || (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1);
+            }
+
+            function isNonSafariIOSBrowser() {
+                const ua = window.navigator.userAgent || '';
+                return detectIOSDevice() && /CriOS|FxiOS|EdgiOS|OPiOS|Instagram|FBAN|FBAV|WhatsApp/i.test(ua);
+            }
+
+            function getStoreShortName(name) {
+                const clean = String(name || 'Loja').trim().replace(/\s+/g, ' ');
+                if (clean.length <= 12) return clean;
+                const firstWord = clean.split(' ')[0];
+                if (firstWord.length >= 4 && firstWord.length <= 12) return firstWord;
+                return clean.slice(0, 12).trim();
+            }
+
+            function ensureStorePwaHeadTags(storeId, store) {
+                if (!storeId) return;
+                const encodedId = encodeURIComponent(storeId);
+                const manifestUrl = `/api/pwa/manifest/${encodedId}`;
+                const appleIconUrl = `/api/pwa/icon/${encodedId}/180.png`;
+                const iconUrl = `/api/pwa/icon/${encodedId}/192.png`;
+                const themeColor = (store && store.primaryColor) ? store.primaryColor : '#f97316';
+                const shortName = getStoreShortName(store && store.name);
+
+                let manifestLink = document.querySelector('link[rel="manifest"]');
+                if (!manifestLink) {
+                    manifestLink = document.createElement('link');
+                    manifestLink.rel = 'manifest';
+                    manifestLink.href = manifestUrl;
+                    document.head.appendChild(manifestLink);
+                }
+
+                let themeMeta = document.querySelector('meta[name="theme-color"]');
+                if (!themeMeta) {
+                    themeMeta = document.createElement('meta');
+                    themeMeta.name = 'theme-color';
+                    document.head.appendChild(themeMeta);
+                }
+                themeMeta.content = themeColor;
+
+                let appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+                if (!appleTitle) {
+                    appleTitle = document.createElement('meta');
+                    appleTitle.name = 'apple-mobile-web-app-title';
+                    document.head.appendChild(appleTitle);
+                }
+                appleTitle.content = shortName;
+
+                let appleCapable = document.querySelector('meta[name="apple-mobile-web-app-capable"]');
+                if (!appleCapable) {
+                    appleCapable = document.createElement('meta');
+                    appleCapable.name = 'apple-mobile-web-app-capable';
+                    appleCapable.content = 'yes';
+                    document.head.appendChild(appleCapable);
+                }
+
+                let appleIcon = document.querySelector('link[rel="apple-touch-icon"]');
+                if (!appleIcon) {
+                    appleIcon = document.createElement('link');
+                    appleIcon.rel = 'apple-touch-icon';
+                    appleIcon.sizes = '180x180';
+                    appleIcon.href = appleIconUrl;
+                    document.head.appendChild(appleIcon);
+                }
+
+                let favIcon = document.querySelector('link[rel="icon"]');
+                if (!favIcon) {
+                    favIcon = document.createElement('link');
+                    favIcon.rel = 'icon';
+                    favIcon.type = 'image/png';
+                    favIcon.href = iconUrl;
+                    document.head.appendChild(favIcon);
+                }
+            }
+
+            async function registerStoreServiceWorker() {
+                if (!('serviceWorker' in navigator)) return;
+                try {
+                    const registration = await navigator.serviceWorker.register('/sw.js', {
+                        scope: '/loja.html',
+                        updateViaCache: 'none'
+                    });
+
+                    // Solicita checagem de atualização silenciosa
+                    registration.update().catch(() => {});
+
+                    registration.addEventListener('updatefound', () => {
+                        const newWorker = registration.installing;
+                        if (!newWorker) return;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                newWorker.postMessage({ type: 'SKIP_WAITING' });
+                            }
+                        });
+                    });
+                } catch (err) {
+                    console.warn('Registro de Service Worker PWA:', err);
+                }
+            }
+
+            function isBannerSuppressedForStore(storeId) {
+                if (!storeId) return true;
+                if (window.__pwaIsStandalone) return true;
+                if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return true;
+                if (window.navigator.standalone === true) return true;
+
+                try {
+                    if (sessionStorage.getItem('pwa_session_dismissed_' + storeId) === '1') {
+                        return true;
+                    }
+                    const dismissedAt = parseInt(localStorage.getItem('pwa_dismissed_at_' + storeId) || '0', 10);
+                    if (dismissedAt && (Date.now() - dismissedAt) < DISMISS_TTL_MS) {
+                        return true;
+                    }
+                    // Se já foi marcado como instalado e o navegador não ofereceu novo prompt (ainda instalado)
+                    if (localStorage.getItem('pwa_installed_' + storeId) === 'true' && !window.__pwaDeferredPrompt) {
+                        return true;
+                    }
+                } catch (e) {}
+
+                return false;
+            }
+
+            function renderPwaInstallBanner() {
+                const slot = document.getElementById('pwa-install-banner-slot');
+                if (!slot) return;
+
+                if (!activePwaStoreId || !isStoreActiveAndValid(activePwaStore)) {
+                    slot.innerHTML = '';
+                    return;
+                }
+
+                // Se o navegador disparou beforeinstallprompt novamente, o app não está mais instalado
+                if (window.__pwaDeferredPrompt) {
+                    try { localStorage.removeItem('pwa_installed_' + activePwaStoreId); } catch (e) {}
+                }
+
+                if (isBannerSuppressedForStore(activePwaStoreId)) {
+                    slot.innerHTML = '';
+                    return;
+                }
+
+                const isIOS = detectIOSDevice();
+                const hasNativePrompt = Boolean(window.__pwaDeferredPrompt);
+
+                // Em Android / Desktop, só exibir quando o navegador realmente oferecer instalação nativa via beforeinstallprompt
+                if (!hasNativePrompt && !isIOS) {
+                    slot.innerHTML = '';
+                    return;
+                }
+
+                // Evita re-render duplicado se já visível
+                if (document.getElementById('pwa-install-banner')) return;
+
+                const encodedId = encodeURIComponent(activePwaStoreId);
+                const storeName = activePwaStore.name || 'Nossa Loja';
+                const primaryColor = activePwaStore.primaryColor || '#f97316';
+                const secondaryColor = activePwaStore.secondaryColor || '#0f172a';
+                const iconUrl = `/api/pwa/icon/${encodedId}/192.png`;
+                const fallbackLogo = activePwaStore.logo ? proxyImg(activePwaStore.logo) : '';
+
+                slot.innerHTML = `
+                    <div id="pwa-install-banner" role="region" aria-label="Instalar aplicativo da loja" class="w-full bg-white dark:bg-slate-900 border-b border-slate-200/90 dark:border-slate-800 shadow-sm transition-all duration-300">
+                        <div class="max-w-6xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex items-center justify-between gap-2.5 sm:gap-4">
+                            <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1">
+                                <button type="button" onclick="window.dismissStorePwaBanner()" aria-label="Fechar convite de instalação" class="w-7 h-7 rounded-full text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center shrink-0 transition-colors cursor-pointer">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-white shrink-0 shadow-sm flex items-center justify-center" style="border-color: ${escapeHtml(primaryColor)}33;">
+                                    <img src="${iconUrl}" data-fallback="${escapeHtml(fallbackLogo)}" alt="${escapeHtml(storeName)}" class="w-full h-full object-contain" onerror="var fb=this.dataset.fallback; if(fb && this.src !== fb){this.src=fb;}else{this.style.display='none';}">
+                                </div>
+                                <div class="min-w-0 flex-1 text-left">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-black text-xs sm:text-sm text-slate-900 dark:text-white truncate">${escapeHtml(storeName)}</span>
+                                        <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider" style="background-color: ${escapeHtml(primaryColor)}1a; color: ${escapeHtml(primaryColor)};">App Oficial</span>
+                                    </div>
+                                    <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium leading-snug line-clamp-2">
+                                        Instale nosso aplicativo e tenha acesso rápido à nossa loja sempre que quiser.
+                                    </p>
+                                </div>
+                            </div>
+                            <button type="button" id="pwa-install-cta-btn" onclick="window.triggerStorePwaInstall()" class="px-4 sm:px-5 py-2.5 rounded-xl text-white font-black text-[11px] sm:text-xs uppercase tracking-wider shadow-md hover:brightness-110 active:scale-95 transition-all shrink-0 flex items-center gap-1.5 cursor-pointer" style="background-color: ${escapeHtml(primaryColor)}; box-shadow: 0 6px 16px -4px ${escapeHtml(primaryColor)}66;">
+                                <i data-lucide="download" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+                                <span>INSTALAR</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+            }
+
+            window.dismissStorePwaBanner = function () {
+                const slot = document.getElementById('pwa-install-banner-slot');
+                if (slot) slot.innerHTML = '';
+                if (activePwaStoreId) {
+                    try {
+                        localStorage.setItem('pwa_dismissed_at_' + activePwaStoreId, String(Date.now()));
+                    } catch (e) {}
+                }
+            };
+
+            window.openPwaIosModal = function () {
+                const modal = document.getElementById('pwa-ios-modal');
+                if (!modal || !activePwaStoreId || !activePwaStore) return;
+
+                const encodedId = encodeURIComponent(activePwaStoreId);
+                const iconEl = document.getElementById('pwa-ios-store-icon');
+                const nameEl = document.getElementById('pwa-ios-store-name');
+                const hintEl = document.getElementById('pwa-ios-browser-hint');
+                const primaryColor = activePwaStore.primaryColor || '#f97316';
+
+                if (iconEl) iconEl.src = `/api/pwa/icon/${encodedId}/180.png`;
+                if (nameEl) nameEl.innerText = activePwaStore.name || 'Aplicativo da Loja';
+                if (hintEl) hintEl.classList.toggle('hidden', !isNonSafariIOSBrowser());
+
+                ['pwa-ios-step1-badge', 'pwa-ios-step2-badge', 'pwa-ios-step3-badge'].forEach((id) => {
+                    const badge = document.getElementById(id);
+                    if (badge) badge.style.backgroundColor = primaryColor;
+                });
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                if (window.lucide) lucide.createIcons();
+            };
+
+            window.closePwaIosModal = function () {
+                const modal = document.getElementById('pwa-ios-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+            };
+
+            window.triggerStorePwaInstall = async function () {
+                if (!activePwaStoreId || !activePwaStore) return;
+
+                if (window.__pwaDeferredPrompt) {
+                    const promptEvent = window.__pwaDeferredPrompt;
+                    window.__pwaDeferredPrompt = null;
+                    try {
+                        await promptEvent.prompt();
+                        const choiceResult = await promptEvent.userChoice;
+                        if (choiceResult && choiceResult.outcome === 'accepted') {
+                            try {
+                                localStorage.setItem('pwa_installed_' + activePwaStoreId, 'true');
+                            } catch (e) {}
+                            const slot = document.getElementById('pwa-install-banner-slot');
+                            if (slot) slot.innerHTML = '';
+                        } else {
+                            try {
+                                sessionStorage.setItem('pwa_session_dismissed_' + activePwaStoreId, '1');
+                            } catch (e) {}
+                            const slot = document.getElementById('pwa-install-banner-slot');
+                            if (slot) slot.innerHTML = '';
+                        }
+                    } catch (err) {
+                        console.warn('Erro ao acionar prompt nativo de instalação:', err);
+                    }
+                    return;
+                }
+
+                if (detectIOSDevice()) {
+                    window.openPwaIosModal();
+                }
+            };
+
+            window.__onPwaPromptReady = function () {
+                renderPwaInstallBanner();
+            };
+
+            window.__onPwaAppInstalled = function () {
+                if (activePwaStoreId) {
+                    try {
+                        localStorage.setItem('pwa_installed_' + activePwaStoreId, 'true');
+                    } catch (e) {}
+                }
+                const slot = document.getElementById('pwa-install-banner-slot');
+                if (slot) slot.innerHTML = '';
+            };
+
+            window.initStorePWA = function (storeId, store) {
+                activePwaStoreId = storeId || null;
+                activePwaStore = store || null;
+
+                if (!activePwaStoreId || !isStoreActiveAndValid(activePwaStore)) {
+                    const slot = document.getElementById('pwa-install-banner-slot');
+                    if (slot) slot.innerHTML = '';
+                    return;
+                }
+
+                ensureStorePwaHeadTags(activePwaStoreId, activePwaStore);
+                registerStoreServiceWorker();
+                renderPwaInstallBanner();
+            };
+        })();
     </script>
 </body>
 </html>

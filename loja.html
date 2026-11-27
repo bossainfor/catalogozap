@@ -806,7 +806,7 @@
                                 ` : `
                                     <div class="video-wrapper">
                                         ${item.isDirect ? `
-                                            <video src="${item.url}" autoplay muted loop playsinline webkit-playsinline controls class="w-full h-full object-contain"></video>
+                                            <video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(item.url) : item.url}" data-orig-src="${item.url}" preload="auto" autoplay muted loop playsinline webkit-playsinline controls class="w-full h-full object-contain"></video>
                                         ` : `
                                             <iframe src="${item.url}" frameborder="0" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                                         `}
@@ -834,7 +834,7 @@
                     mediaHTML += `
                         <div class="video-wrapper">
                             ${item.isDirect ? `
-                                <video src="${item.url}" autoplay muted loop playsinline webkit-playsinline controls class="w-full h-full object-contain"></video>
+                                <video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(item.url) : item.url}" data-orig-src="${item.url}" preload="auto" autoplay muted loop playsinline webkit-playsinline controls class="w-full h-full object-contain"></video>
                             ` : `
                                 <iframe src="${item.url}" frameborder="0" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
                             `}
@@ -1004,13 +1004,19 @@
         }
 
         window.closeModal = function() {
-            document.getElementById('product-modal').classList.remove('open');
-            document.getElementById('overlay').classList.remove('open');
+            const modalEl = document.getElementById('product-modal');
+            if (modalEl) modalEl.classList.remove('open');
+            const overlayEl = document.getElementById('overlay');
+            if (overlayEl) overlayEl.classList.remove('open');
             document.body.style.overflow = '';
+            const mediaCont = document.getElementById('modal-media-container');
+            if (mediaCont) {
+                mediaCont.querySelectorAll('video').forEach(v => { try { v.pause(); } catch(e) {} });
+            }
             // Limpa o container de mídia para parar vídeos se houver
             setTimeout(() => {
-                if (!document.getElementById('product-modal').classList.contains('open')) {
-                    document.getElementById('modal-media-container').innerHTML = '';
+                if (modalEl && !modalEl.classList.contains('open') && mediaCont) {
+                    mediaCont.innerHTML = '';
                 }
             }, 300);
         }
@@ -1503,13 +1509,241 @@
 
             // Direct Video Extensions (Directly compatible with native <video> tag)
             const cleanUrlNoParams = u.split('?')[0].split('#')[0];
-            const isDirectFile = cleanUrlNoParams.match(/\.(mp4|webm|ogg|mov|m4v|m3u8)$/i) || u.includes('.mp4') || u.includes('.webm') || u.includes('cdn.imgpile.com');
+            const isDirectFile = cleanUrlNoParams.match(/\.(mp4|webm|ogg|ogv|mov|m4v|m3u8)$/i) || u.includes('.mp4') || u.includes('.webm') || u.includes('cdn.imgpile.com');
             if (isDirectFile) {
                 return { url: u, isDirect: true, original };
             }
             
             return { url: u, isDirect: false, original };
         }
+
+        // Gerenciador de pré-carregamento e cache de vídeos em memória (RAM + Cache API + fallback DOM)
+        window.VideoMemoryCache = (function() {
+            const CACHE_NAME = 'catalogozap-video-cache-v1';
+            const MAX_VIDEOS = 12;
+            const MAX_SINGLE_BLOB_BYTES = 35 * 1024 * 1024;
+            const MAX_TOTAL_BLOB_BYTES = 120 * 1024 * 1024;
+            const MAX_PREBUFFER_ELEMENTS = 6;
+
+            const blobMap = new Map();
+            const inFlight = new Map();
+            const prebufferMap = new Map();
+            let totalBlobBytes = 0;
+            let scheduleTimer = null;
+            let queuePromise = Promise.resolve();
+            let queuedSignature = '';
+
+            function getSrc(url) {
+                if (!url) return '';
+                return blobMap.get(url) || url;
+            }
+
+            function ensurePrebufferPool() {
+                let pool = document.getElementById('video-prebuffer-pool');
+                if (!pool && document.body) {
+                    pool = document.createElement('div');
+                    pool.id = 'video-prebuffer-pool';
+                    pool.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;left:-9999px;top:-9999px;';
+                    pool.setAttribute('aria-hidden', 'true');
+                    document.body.appendChild(pool);
+                }
+                return pool;
+            }
+
+            function prebufferFallback(url) {
+                if (!url || prebufferMap.has(url) || prebufferMap.size >= MAX_PREBUFFER_ELEMENTS) {
+                    return Promise.resolve(url);
+                }
+                const pool = ensurePrebufferPool();
+                if (!pool) return Promise.resolve(url);
+
+                return new Promise(resolve => {
+                    try {
+                        const v = document.createElement('video');
+                        v.preload = 'auto';
+                        v.muted = true;
+                        v.playsInline = true;
+                        v.setAttribute('playsinline', '');
+                        v.setAttribute('webkit-playsinline', '');
+                        v.src = url;
+                        prebufferMap.set(url, v);
+                        pool.appendChild(v);
+
+                        let done = false;
+                        const finish = () => {
+                            if (done) return;
+                            done = true;
+                            resolve(url);
+                        };
+                        const timer = setTimeout(finish, 10000);
+                        v.addEventListener('canplaythrough', () => { clearTimeout(timer); finish(); }, { once: true });
+                        v.addEventListener('loadeddata', () => { clearTimeout(timer); finish(); }, { once: true });
+                        v.addEventListener('error', () => { clearTimeout(timer); finish(); }, { once: true });
+                        v.load();
+                    } catch (e) {
+                        resolve(url);
+                    }
+                });
+            }
+
+            async function storeBlobFromResponse(url, blob, cache) {
+                if (!blob || blob.size <= 0) return null;
+                if (blob.size > MAX_SINGLE_BLOB_BYTES || (totalBlobBytes + blob.size) > MAX_TOTAL_BLOB_BYTES) {
+                    return null;
+                }
+                if (cache) {
+                    try {
+                        await cache.put(url, new Response(blob, {
+                            status: 200,
+                            headers: { 'Content-Type': blob.type || 'video/mp4' }
+                        }));
+                    } catch (e) {}
+                }
+                const blobUrl = URL.createObjectURL(blob);
+                blobMap.set(url, blobUrl);
+                totalBlobBytes += blob.size;
+                syncIdleVideoElements(url, blobUrl);
+                return blobUrl;
+            }
+
+            function syncIdleVideoElements(origUrl, blobUrl) {
+                try {
+                    document.querySelectorAll('video[data-orig-src]').forEach(v => {
+                        if (v.getAttribute('data-orig-src') === origUrl && v.src !== blobUrl) {
+                            // Só troca imediatamente se ainda estiver parado/carregando, sem interromper reprodução ativa
+                            if (v.paused && v.readyState < 2) {
+                                v.src = blobUrl;
+                            }
+                        }
+                    });
+                } catch (e) {}
+            }
+
+            async function preloadOne(url) {
+                if (!url || blobMap.has(url) || prebufferMap.has(url)) {
+                    return getSrc(url);
+                }
+                if (inFlight.has(url)) {
+                    return inFlight.get(url);
+                }
+
+                const task = (async () => {
+                    try {
+                        if (navigator.connection && navigator.connection.saveData) {
+                            return url;
+                        }
+                        let cache = null;
+                        if ('caches' in window) {
+                            try {
+                                cache = await caches.open(CACHE_NAME);
+                                const cachedResp = await cache.match(url);
+                                if (cachedResp && cachedResp.ok) {
+                                    const cachedBlob = await cachedResp.blob();
+                                    const bUrl = await storeBlobFromResponse(url, cachedBlob, null);
+                                    if (bUrl) return bUrl;
+                                }
+                            } catch (e) {}
+                        }
+
+                        const resp = await fetch(url, { mode: 'cors', credentials: 'omit' });
+                        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+
+                        const lenHeader = resp.headers.get('content-length');
+                        const estBytes = lenHeader ? parseInt(lenHeader, 10) : 0;
+                        if (estBytes && (estBytes > MAX_SINGLE_BLOB_BYTES || (totalBlobBytes + estBytes) > MAX_TOTAL_BLOB_BYTES)) {
+                            try { if (resp.body && resp.body.cancel) resp.body.cancel(); } catch (e) {}
+                            return await prebufferFallback(url);
+                        }
+
+                        const ctype = (resp.headers.get('content-type') || '').toLowerCase();
+                        if (ctype && !ctype.includes('video/') && !ctype.includes('octet-stream')) {
+                            try { if (resp.body && resp.body.cancel) resp.body.cancel(); } catch (e) {}
+                            return await prebufferFallback(url);
+                        }
+
+                        const blob = await resp.blob();
+                        const bUrl = await storeBlobFromResponse(url, blob, cache);
+                        if (bUrl) return bUrl;
+
+                        return await prebufferFallback(url);
+                    } catch (err) {
+                        // Fallback seguro quando o servidor não libera CORS para fetch()
+                        return await prebufferFallback(url);
+                    } finally {
+                        inFlight.delete(url);
+                    }
+                })();
+
+                inFlight.set(url, task);
+                return task;
+            }
+
+            function scheduleStorePreload(store) {
+                if (!store) return;
+                if (scheduleTimer) clearTimeout(scheduleTimer);
+
+                const urls = [];
+                const seen = new Set();
+                const pushDirect = (raw) => {
+                    if (!raw) return;
+                    const info = typeof raw === 'string' ? getEmbedUrl(raw) : raw;
+                    if (info && info.isDirect && info.url && !seen.has(info.url)) {
+                        seen.add(info.url);
+                        urls.push(info.url);
+                    }
+                };
+
+                if (Array.isArray(window.tvVideosList)) {
+                    window.tvVideosList.forEach(pushDirect);
+                }
+                if (Array.isArray(store.products)) {
+                    store.products.forEach(p => {
+                        if (p && p.available !== false && p.videoUrl) {
+                            pushDirect(p.videoUrl);
+                        }
+                    });
+                }
+
+                const limited = urls.slice(0, MAX_VIDEOS);
+                if (limited.length === 0) return;
+
+                const signature = limited.join('|');
+                if (signature === queuedSignature) return;
+                queuedSignature = signature;
+
+                const run = () => {
+                    queuePromise = queuePromise.then(async () => {
+                        for (const u of limited) {
+                            await preloadOne(u);
+                        }
+                    }).catch(() => {});
+                };
+
+                scheduleTimer = setTimeout(() => {
+                    if (typeof window.requestIdleCallback === 'function') {
+                        window.requestIdleCallback(run, { timeout: 1500 });
+                    } else {
+                        run();
+                    }
+                }, 700);
+            }
+
+            return {
+                getSrc,
+                preloadOne,
+                scheduleStorePreload
+            };
+        })();
+
+        window.getCachedVideoSrc = function(url) {
+            return window.VideoMemoryCache ? window.VideoMemoryCache.getSrc(url) : url;
+        };
+
+        window.scheduleStoreVideoPreload = function(store) {
+            if (window.VideoMemoryCache) {
+                window.VideoMemoryCache.scheduleStorePreload(store);
+            }
+        };
 
         async function decodeData() {
             try {
@@ -3218,9 +3452,10 @@
             if (container) {
                 if (current.isDirect) {
                     const isMuted = window.tvIsMuted !== false;
+                    const resolvedUrl = window.getCachedVideoSrc ? window.getCachedVideoSrc(current.url) : current.url;
                     container.innerHTML = `
                         <div class="relative w-full h-full group/tv" id="tv-video-wrapper" onmousemove="window.showTvSoundTemporarily()" ontouchstart="window.showTvSoundTemporarily()">
-                            <video id="tv-store-player" src="${current.url}" autoplay ${isMuted ? 'muted' : ''} playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
+                            <video id="tv-store-player" src="${resolvedUrl}" data-orig-src="${current.url}" preload="auto" autoplay ${isMuted ? 'muted' : ''} playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
                             <button onclick="window.toggleTvSound(); window.showTvSoundTemporarily();" id="tv-sound-btn" class="absolute top-3 right-3 z-20 bg-black/85 hover:bg-black text-white px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider backdrop-blur-md border border-white/20 flex items-center gap-2 shadow-2xl active:scale-95 transition-all duration-300 cursor-pointer opacity-0 pointer-events-none group-hover/tv:opacity-100 group-hover/tv:pointer-events-auto" title="Ligar/Desligar som">
                                 <i data-lucide="${isMuted ? 'volume-x' : 'volume-2'}" id="tv-sound-icon" class="w-4 h-4 ${isMuted ? 'text-red-400' : 'text-emerald-400'}"></i>
                                 <span id="tv-sound-text">${isMuted ? 'ATIVAR SOM' : 'DESATIVAR SOM'}</span>
@@ -3265,6 +3500,13 @@
             } else {
                 const v = document.getElementById('tv-store-player');
                 if (v) {
+                    const origUrl = v.getAttribute('data-orig-src');
+                    if (origUrl && window.getCachedVideoSrc) {
+                        const cached = window.getCachedVideoSrc(origUrl);
+                        if (cached && cached.startsWith('blob:') && v.src !== cached) {
+                            v.src = cached;
+                        }
+                    }
                     v.currentTime = 0;
                     v.play().catch(() => {});
                 }
@@ -3448,7 +3690,7 @@
                                         ` : `
                                             <div class="video-wrapper">
                                                 ${item.isDirect ? `
-                                                    <video src="${item.url}" muted loop playsinline class="absolute inset-0 w-full h-full object-contain"></video>
+                                                    <video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(item.url) : item.url}" data-orig-src="${item.url}" preload="metadata" muted loop playsinline class="absolute inset-0 w-full h-full object-contain"></video>
                                                 ` : `
                                                     <iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>
                                                 `}
@@ -3480,7 +3722,7 @@
                                 ` : `
                                     <div class="video-wrapper h-full">
                                         ${cardMedia[0].isDirect ? `
-                                            <video src="${cardMedia[0].url}" muted loop playsinline class="absolute inset-0 w-full h-full object-contain"></video>
+                                            <video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(cardMedia[0].url) : cardMedia[0].url}" data-orig-src="${cardMedia[0].url}" preload="metadata" muted loop playsinline class="absolute inset-0 w-full h-full object-contain"></video>
                                         ` : `
                                             <iframe src="${cardMedia[0].url}" frameborder="0" class="w-full h-full"></iframe>
                                         `}
@@ -3688,7 +3930,7 @@
                             <div id="tv-player-media-container" class="w-full h-full">
                                 ${firstMedia.isDirect ? `
                                     <div class="relative w-full h-full group/tv" id="tv-video-wrapper" onmousemove="window.showTvSoundTemporarily()" ontouchstart="window.showTvSoundTemporarily()">
-                                        <video id="tv-store-player" src="${firstMedia.url}" autoplay muted playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
+                                        <video id="tv-store-player" src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(firstMedia.url) : firstMedia.url}" data-orig-src="${firstMedia.url}" preload="auto" autoplay muted playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
                                         <button onclick="window.toggleTvSound(); window.showTvSoundTemporarily();" id="tv-sound-btn" class="absolute top-3 right-3 z-20 bg-black/85 hover:bg-black text-white px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider backdrop-blur-md border border-white/20 flex items-center gap-2 shadow-2xl active:scale-95 transition-all duration-300 cursor-pointer opacity-0 pointer-events-none group-hover/tv:opacity-100 group-hover/tv:pointer-events-auto" title="Ligar/Desligar som">
                                             <i data-lucide="volume-x" id="tv-sound-icon" class="w-4 h-4 text-red-400"></i>
                                             <span id="tv-sound-text">ATIVAR SOM</span>
@@ -3942,6 +4184,7 @@
             
             if (window.lucide) lucide.createIcons();
             if (window.initPromoCarouselAutoPlay) window.initPromoCarouselAutoPlay();
+            if (window.scheduleStoreVideoPreload) window.scheduleStoreVideoPreload(storeData);
 
             // Toggle do Carrinho flutuante (não aparece em serviços ou afiliados)
             const cartFab = document.getElementById('cart-fab');
@@ -6214,7 +6457,7 @@
                         <div id="tv-player-media-container" class="aspect-video w-full bg-black">
                             ${firstMedia.isDirect ? `
                                 <div class="relative w-full h-full" id="tv-video-wrapper">
-                                    <video id="tv-store-player" src="${firstMedia.url}" autoplay muted playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
+                                    <video id="tv-store-player" src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(firstMedia.url) : firstMedia.url}" data-orig-src="${firstMedia.url}" preload="auto" autoplay muted playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
                                 </div>
                             ` : `<iframe src="${firstEmbedUrl}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" class="w-full h-full"></iframe>`}
                         </div>
@@ -6347,6 +6590,7 @@
             window.updateCardapioBagUI();
             window.initCardapioScrollSpy();
             if (window.initPromoCarouselAutoPlay) window.initPromoCarouselAutoPlay();
+            if (window.scheduleStoreVideoPreload) window.scheduleStoreVideoPreload(storeData);
             if (window.lucide) lucide.createIcons();
         };
 
@@ -6689,7 +6933,7 @@
                         ${mediaItems.map(item => `
                             <div class="snap-start shrink-0 w-full h-full relative bg-slate-100 dark:bg-slate-950">
                                 ${item.type === 'image' ? `<img src="${item.url}" alt="${safeCardapioHtml(product.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` :
-                                (item.isDirect ? `<video src="${item.url}" autoplay muted loop playsinline controls class="w-full h-full object-contain bg-black"></video>` : `<iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>`)}
+                                (item.isDirect ? `<video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(item.url) : item.url}" data-orig-src="${item.url}" preload="auto" autoplay muted loop playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black"></video>` : `<iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>`)}
                             </div>
                         `).join('')}
                     </div>
@@ -6698,7 +6942,7 @@
                 const item = mediaItems[0];
                 mediaHTML += item.type === 'image'
                     ? `<img src="${item.url}" alt="${safeCardapioHtml(product.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">`
-                    : (item.isDirect ? `<video src="${item.url}" autoplay muted loop playsinline controls class="w-full h-full object-contain bg-black"></video>` : `<iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>`);
+                    : (item.isDirect ? `<video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(item.url) : item.url}" data-orig-src="${item.url}" preload="auto" autoplay muted loop playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black"></video>` : `<iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>`);
             } else {
                 mediaHTML += `<div class="w-full h-full flex items-center justify-center text-slate-300"><i data-lucide="utensils" class="w-12 h-12"></i></div>`;
             }
@@ -6837,11 +7081,14 @@
         window.closeCardapioProductModal = function() {
             const modal = document.getElementById('cardapio-item-modal');
             const mediaCont = document.getElementById('cardapio-modal-media');
+            if (mediaCont) {
+                mediaCont.querySelectorAll('video').forEach(v => { try { v.pause(); } catch(e) {} });
+                mediaCont.innerHTML = '';
+            }
             if (modal) {
                 modal.classList.add('hidden');
                 modal.classList.remove('flex');
             }
-            if (mediaCont) mediaCont.innerHTML = '';
             document.body.style.overflow = '';
         };
 

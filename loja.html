@@ -43,7 +43,7 @@
         window.db = db;
         window.firebaseUtils = { doc, getDoc, setDoc, updateDoc, deleteDoc, increment, collection, addDoc, getDocs, query, where, orderBy, onSnapshot, arrayUnion };
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; transition: background-color 0.3s, color 0.3s; -webkit-tap-highlight-color: transparent; }
         html { scroll-behavior: smooth; }
@@ -114,6 +114,20 @@
                 size: auto;
                 margin: 0mm;
             }
+        }
+        /* Estilos exclusivos do modo Cardápio Digital (niche === 'cardapio') */
+        .cardapio-shell {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+        .cardapio-tabular {
+            font-variant-numeric: tabular-nums;
+        }
+        @keyframes cardapioToastIn {
+            from { opacity: 0; transform: translate(-50%, 14px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .cardapio-toast-show {
+            animation: cardapioToastIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
     </style>
 </head>
@@ -243,6 +257,58 @@
             </div>
         </div>
     </div>
+
+    <!-- MODAL EXCLUSIVO CARDÁPIO DIGITAL -->
+    <div id="cardapio-item-modal" class="fixed inset-0 z-[1025] hidden items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-sm p-0 sm:p-4" onclick="if(event.target === this) window.closeCardapioProductModal()">
+        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh] border border-slate-200/80 dark:border-slate-800 cardapio-shell">
+            <div id="cardapio-modal-media" class="relative h-56 sm:h-64 bg-slate-100 dark:bg-slate-950 shrink-0 overflow-hidden flex items-center justify-center"></div>
+            <div class="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar text-left">
+                <div>
+                    <div id="cardapio-modal-badge" class="mb-1.5"></div>
+                    <h2 id="cardapio-modal-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white leading-snug"></h2>
+                    <p id="cardapio-modal-desc" class="text-sm text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed"></p>
+                </div>
+                <div id="cardapio-modal-variations" class="space-y-4"></div>
+                <div class="space-y-1.5 pt-1">
+                    <label for="cardapio-modal-obs" class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Alguma observação?</label>
+                    <textarea id="cardapio-modal-obs" rows="2" placeholder="Ex: Sem cebola, ponto da carne, molho à parte..." class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400 resize-none"></textarea>
+                </div>
+            </div>
+            <div class="p-4 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center gap-3 shrink-0">
+                <div class="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 h-12 px-1">
+                    <button type="button" onclick="window.stepCardapioModalQty(-1)" class="w-9 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-lg cursor-pointer" aria-label="Diminuir quantidade">-</button>
+                    <span id="cardapio-modal-qty" class="w-8 text-center font-bold text-sm text-slate-900 dark:text-white cardapio-tabular">1</span>
+                    <button type="button" onclick="window.stepCardapioModalQty(1)" class="w-9 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-lg cursor-pointer" aria-label="Aumentar quantidade">+</button>
+                </div>
+                <button type="button" id="cardapio-modal-add-btn" class="flex-1 h-12 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-between shadow-md active-scale transition-all cursor-pointer">
+                    <span id="cardapio-modal-add-label">Adicionar</span>
+                    <span id="cardapio-modal-add-price" class="cardapio-tabular">R$ 0,00</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE ITEM ADICIONADO À SACOLA (CARDÁPIO) -->
+    <div id="cardapio-bag-toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[1030] bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium whitespace-nowrap max-w-[90vw] truncate pointer-events-none cardapio-shell"></div>
+
+    <!-- BARRA INFERIOR FIXA DA SACOLA (EXCLUSIVA CARDÁPIO) -->
+    <div id="cardapio-bag-bar" class="hidden fixed bottom-0 inset-x-0 z-[950] pointer-events-none px-3 pb-3 sm:px-4 sm:pb-4 cardapio-shell">
+        <div class="max-w-2xl mx-auto pointer-events-auto">
+            <button type="button" onclick="window.openCardapioCheckout()" id="cardapio-bag-bar-btn" class="w-full h-13 py-3.5 px-4 rounded-xl text-white font-bold text-sm shadow-[0_10px_30px_-6px_rgba(0,0,0,0.35)] flex items-center justify-between active-scale transition-all cursor-pointer">
+                <span class="flex items-center gap-2.5">
+                    <span id="cardapio-bag-count" class="min-w-[26px] h-6 px-1.5 rounded-lg bg-black/20 text-white text-xs font-bold flex items-center justify-center cardapio-tabular">0</span>
+                    <span>Ver sacola</span>
+                </span>
+                <span id="cardapio-bag-total" class="font-bold text-sm cardapio-tabular">R$ 0,00</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- TELA DEDICADA DE CHECKOUT (FINALIZAR PEDIDO - EXCLUSIVA CARDÁPIO) -->
+    <div id="cardapio-checkout-view" class="hidden fixed inset-0 z-[1040] bg-slate-50 dark:bg-slate-950 overflow-y-auto cardapio-shell"></div>
+
+    <!-- MODAL DE HORÁRIOS E ENDEREÇO (CARDÁPIO) -->
+    <div id="cardapio-info-modal" class="hidden fixed inset-0 z-[1060] bg-slate-950/60 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target === this) window.closeCardapioInfoModal()"></div>
 
     <!-- DRAWER DO CARRINHO (RESPONSIVO PARA CELULAR, TABLET, NOTEBOOK E PC) -->
     <div id="cart-drawer" class="cart-drawer fixed top-0 right-0 h-full w-full sm:max-w-md md:max-w-lg lg:max-w-xl bg-white dark:bg-slate-800 z-[1050] shadow-2xl flex flex-col overflow-hidden">
@@ -691,6 +757,10 @@
         }
 
         window.openProductModal = function(productId) {
+            if (typeof isCardapioStore === 'function' && isCardapioStore()) {
+                window.openCardapioProductModal(productId);
+                return;
+            }
             if (window._isOpeningModal) return;
             window._isOpeningModal = true;
             setTimeout(() => window._isOpeningModal = false, 200);
@@ -1725,9 +1795,11 @@
             }
         };
 
-        function addToCart(productId, variations = {}, observation = '') {
+        function addToCart(productId, variations = {}, observation = '', qty = 1, openDrawer = true) {
             const product = storeData.products.find(p => p.id === productId);
             if (!product) return;
+
+            const addQty = Math.max(1, parseInt(qty, 10) || 1);
 
             // Verificação de Estoque Disponível
             if (product.stock !== null && product.stock !== undefined && product.stock !== '') {
@@ -1737,7 +1809,7 @@
                     return;
                 }
                 const totalInCart = cart.filter(item => item.id === productId).reduce((sum, item) => sum + (item.quantity || 0), 0);
-                if (totalInCart >= stockNum) {
+                if (totalInCart + addQty > stockNum) {
                     alert(`Desculpe! O estoque máximo disponível deste item é de ${stockNum} unidade(s). Você já colocou ${totalInCart} no carrinho.`);
                     return;
                 }
@@ -1747,12 +1819,14 @@
             const existing = cart.find(item => item.id === productId && JSON.stringify({ variations: item.variations || {}, observation: item.observation || '' }) === itemKey);
             
             if (existing) {
-                existing.quantity++;
+                existing.quantity += addQty;
             } else {
-                cart.push({ ...product, quantity: 1, variations, observation });
+                cart.push({ ...product, quantity: addQty, variations, observation });
             }
             updateCartUI();
-            toggleCart(true);
+            if (openDrawer && !(typeof isCardapioStore === 'function' && isCardapioStore())) {
+                toggleCart(true);
+            }
         }
 
         window.updateQuantity = function(index, delta) {
@@ -1843,6 +1917,16 @@
 
         function updateCartUI() {
             window.saveCart();
+
+            if (typeof isCardapioStore === 'function' && isCardapioStore()) {
+                const fab = document.getElementById('cart-fab');
+                if (fab) fab.classList.add('hidden');
+                if (typeof window.updateCardapioBagUI === 'function') {
+                    window.updateCardapioBagUI();
+                }
+                return;
+            }
+
             const itemsContainer = document.getElementById('cart-items');
             const promoContainer = document.getElementById('cart-promo-section');
             const shippingContainer = document.getElementById('cart-shipping-section');
@@ -2226,6 +2310,10 @@
 
         window.handleSearch = function(val) {
             searchQuery = val.toLowerCase().trim();
+            if (typeof isCardapioStore === 'function' && isCardapioStore()) {
+                window.renderCardapioMenuBody();
+                return;
+            }
             renderStore();
         }
 
@@ -2433,10 +2521,11 @@
         }
 
         window.clearCartAfterCheckout = function() {
-            cart = {};
+            cart = [];
             if (typeof saveCart === 'function') saveCart();
             if (typeof updateCartUI === 'function') updateCartUI();
-            if (typeof closeCart === 'function') closeCart();
+            if (typeof toggleCart === 'function') toggleCart(false);
+            if (typeof window.closeCardapioCheckout === 'function') window.closeCardapioCheckout();
             if (typeof window.checkFloatingOrderTracker === 'function') window.checkFloatingOrderTracker();
         };
 
@@ -3254,6 +3343,11 @@
             }
 
             document.title = storeData.name;
+
+            if (typeof isCardapioStore === 'function' && isCardapioStore()) {
+                window.renderCardapioStore(mesaBanner);
+                return;
+            }
 
             // Lógica de Botão por Nicho
             const isService = ['servicos', 'serviços', 'portfolio', 'orcamento', 'clinica', 'salao', 'barbearia'].includes(storeData.type);
@@ -5835,6 +5929,1609 @@
                 });
             }
         });
+    </script>
+
+    <!-- MÓDULO EXCLUSIVO: CARDÁPIO DIGITAL (SOMENTE NICHO === 'cardapio') -->
+    <script>
+        function isCardapioStore() {
+            return !!(storeData && String(storeData.type || storeData.t || '').trim().toLowerCase() === 'cardapio');
+        }
+
+        function safeCardapioHtml(str) {
+            return String(str || '').replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag] || tag));
+        }
+
+        function parseCardapioPrice(val) {
+            const str = String(val || '').trim();
+            if (!str) return 0;
+            let clean = str.replace(/[^\d.,]/g, '');
+            if (!clean) return 0;
+            if (clean.includes('.') && clean.includes(',')) {
+                clean = clean.replace(/\./g, '').replace(',', '.');
+            } else {
+                clean = clean.replace(',', '.');
+            }
+            const num = parseFloat(clean);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function normalizeCardapioText(str) {
+            return String(str || '')
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .trim();
+        }
+
+        function extractCardapioBadgeAndDesc(rawDesc) {
+            let cleanDesc = String(rawDesc || '').trim();
+            let badge = '';
+            if (cleanDesc.includes('[') && cleanDesc.includes(']')) {
+                const match = cleanDesc.match(/\[(.*?)\]/);
+                if (match && !match[1].includes(',')) {
+                    badge = match[1].trim();
+                    cleanDesc = cleanDesc.replace(match[0], '').trim();
+                }
+            }
+            return { badge, cleanDesc };
+        }
+
+        function formatPhoneBR(val) {
+            const d = String(val || '').replace(/\D/g, '').slice(0, 11);
+            if (d.length <= 2) return d;
+            if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+            if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+            return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+        }
+
+        function formatCepBR(val) {
+            const d = String(val || '').replace(/\D/g, '').slice(0, 8);
+            if (d.length <= 5) return d;
+            return `${d.slice(0, 5)}-${d.slice(5)}`;
+        }
+
+        window.cardapioActiveCategory = '';
+        window.cardapioCategoryOrder = [];
+        window.cardapioToastTimer = null;
+        window.cardapioModalState = {
+            productId: null,
+            qty: 1,
+            options: [],
+            unitPrice: 0
+        };
+
+        window.cardapioCheckoutState = {
+            deliveryMode: 'delivery', // 'delivery' | 'pickup'
+            cep: '',
+            street: '',
+            number: '',
+            complement: '',
+            neighborhood: '',
+            city: '',
+            reference: '',
+            customerName: '',
+            customerPhone: '',
+            orderNotes: '',
+            upsellDismissed: false,
+            geoError: '',
+            geoLoading: false,
+            cepLoading: false,
+            validationError: ''
+        };
+
+        (function loadSavedCardapioProfile() {
+            try {
+                const saved = localStorage.getItem('cardapio_customer_profile');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') {
+                        Object.assign(window.cardapioCheckoutState, {
+                            cep: parsed.cep || '',
+                            street: parsed.street || '',
+                            number: parsed.number || '',
+                            complement: parsed.complement || '',
+                            neighborhood: parsed.neighborhood || '',
+                            city: parsed.city || '',
+                            reference: parsed.reference || '',
+                            customerName: parsed.customerName || '',
+                            customerPhone: parsed.customerPhone || ''
+                        });
+                    }
+                }
+            } catch (e) {}
+        })();
+
+        window.saveCardapioProfile = function() {
+            try {
+                const st = window.cardapioCheckoutState;
+                localStorage.setItem('cardapio_customer_profile', JSON.stringify({
+                    cep: st.cep,
+                    street: st.street,
+                    number: st.number,
+                    complement: st.complement,
+                    neighborhood: st.neighborhood,
+                    city: st.city,
+                    reference: st.reference,
+                    customerName: st.customerName,
+                    customerPhone: st.customerPhone
+                }));
+            } catch (e) {}
+        };
+
+        window.showCardapioToast = function(msg) {
+            const toast = document.getElementById('cardapio-bag-toast');
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.remove('hidden', 'cardapio-toast-show');
+            void toast.offsetWidth;
+            toast.classList.add('cardapio-toast-show');
+            if (window.cardapioToastTimer) clearTimeout(window.cardapioToastTimer);
+            window.cardapioToastTimer = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('cardapio-toast-show');
+            }, 2600);
+        };
+
+        window.updateCardapioBagUI = function() {
+            const bar = document.getElementById('cardapio-bag-bar');
+            const barBtn = document.getElementById('cardapio-bag-bar-btn');
+            const countEl = document.getElementById('cardapio-bag-count');
+            const totalEl = document.getElementById('cardapio-bag-total');
+            const checkoutEl = document.getElementById('cardapio-checkout-view');
+
+            if (!isCardapioStore() || !bar) {
+                if (bar) bar.classList.add('hidden');
+                return;
+            }
+
+            const safeCart = Array.isArray(cart) ? cart : [];
+            const totalItems = safeCart.reduce((acc, item) => acc + (item.quantity || 0), 0);
+            let subtotal = 0;
+            safeCart.forEach(item => {
+                const isWholesale = item.wholesaleMinQty && item.quantity >= item.wholesaleMinQty;
+                const priceToUse = isWholesale ? item.wholesalePrice : item.price;
+                subtotal += parseCardapioPrice(priceToUse) * (item.quantity || 1);
+            });
+
+            const checkoutOpen = checkoutEl && !checkoutEl.classList.contains('hidden');
+
+            if (totalItems > 0 && !checkoutOpen) {
+                bar.classList.remove('hidden');
+                if (barBtn) barBtn.style.backgroundColor = storeData.primaryColor || '#dc2626';
+                if (countEl) countEl.textContent = totalItems;
+                if (totalEl) totalEl.textContent = formatCurrency(subtotal);
+            } else {
+                bar.classList.add('hidden');
+            }
+
+            if (checkoutOpen) {
+                if (totalItems === 0) {
+                    window.closeCardapioCheckout();
+                } else {
+                    window.renderCardapioCheckout();
+                }
+            }
+        };
+
+        window.renderCardapioStore = function(mesaBanner) {
+            const app = document.getElementById('app');
+            if (!app || !storeData) return;
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const tableNum = urlParams.get('m');
+            if (tableNum && !window.cardapioMesaInitialized) {
+                window.cardapioCheckoutState.deliveryMode = 'pickup';
+                window.cardapioMesaInitialized = true;
+            }
+
+            const ohStatus = window.checkStoreOperatingStatus(storeData.oh);
+            const accent = storeData.primaryColor || '#dc2626';
+
+            const allAvailable = (storeData.products || []).filter(p => p && p.available !== false);
+            const cats = [];
+            allAvailable.forEach(p => {
+                const c = String(p.category || 'Cardápio').trim() || 'Cardápio';
+                if (!cats.includes(c)) cats.push(c);
+            });
+            window.cardapioCategoryOrder = cats;
+            if (!window.cardapioActiveCategory || !cats.includes(window.cardapioActiveCategory)) {
+                window.cardapioActiveCategory = cats[0] || '';
+            }
+
+            // Banners promocionais
+            let promoBannersHTML = '';
+            if (storeData.pb && Array.isArray(storeData.pb) && storeData.pb.length > 0) {
+                const validBanners = storeData.pb.filter(b => b && b.i && b.i.trim() !== '');
+                if (validBanners.length > 0) {
+                    promoBannersHTML = `
+                    <div class="max-w-2xl mx-auto px-4 mt-3 mb-2 w-full">
+                        <div class="relative group/carousel overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs bg-slate-100 dark:bg-slate-800">
+                            <div id="promo-carousel" class="flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide aspect-[16/7] sm:aspect-[2/1] select-none touch-pan-x w-full">
+                                ${validBanners.map(b => {
+                                    const isClickable = b.al && b.al.trim() !== '' && !b.al.toLowerCase().includes('postimg') && !b.al.toLowerCase().includes('postimages');
+                                    const clickAction = isClickable ? `onclick="window.open('${b.al.startsWith('http') ? b.al : 'https://' + b.al}', '_blank')"` : '';
+                                    const cursorClass = isClickable ? 'cursor-pointer' : 'cursor-default';
+                                    return `
+                                    <div ${clickAction} class="snap-start flex-shrink-0 w-full h-full relative ${cursorClass} overflow-hidden">
+                                        <img src="${proxyImg(b.i)}" alt="Promoção ${safeCardapioHtml(storeData.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                            ${validBanners.length > 1 ? `
+                            <button type="button" onclick="window.slidePromoCarousel(-1)" class="absolute left-2.5 top-1/2 -translate-y-1/2 z-20 bg-white/85 dark:bg-slate-800/85 p-1.5 rounded-full shadow-md text-slate-800 dark:text-white opacity-90 hover:opacity-100 cursor-pointer">
+                                <i data-lucide="chevron-left" class="w-4 h-4"></i>
+                            </button>
+                            <button type="button" onclick="window.slidePromoCarousel(1)" class="absolute right-2.5 top-1/2 -translate-y-1/2 z-20 bg-white/85 dark:bg-slate-800/85 p-1.5 rounded-full shadow-md text-slate-800 dark:text-white opacity-90 hover:opacity-100 cursor-pointer">
+                                <i data-lucide="chevron-right" class="w-4 h-4"></i>
+                            </button>
+                            <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex gap-1.5 bg-black/35 backdrop-blur-sm px-2.5 py-1 rounded-full">
+                                ${validBanners.map((_, idx) => `
+                                <button type="button" onclick="window.goToPromoSlide(${idx})" id="promo-dot-${idx}" class="w-1.5 h-1.5 rounded-full transition-all ${idx === 0 ? 'bg-white scale-125' : 'bg-white/45'}"></button>
+                                `).join('')}
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>`;
+                }
+            } else if (storeData.bannerImage && !storeData.hideBannerBg && storeData.bannerImage !== storeData.logo) {
+                promoBannersHTML = `
+                <div class="max-w-2xl mx-auto px-4 mt-3 mb-2 w-full">
+                    <div class="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-xs bg-slate-100 dark:bg-slate-800 aspect-[16/7]">
+                        <img src="${proxyImg(storeData.bannerImage)}" alt="${safeCardapioHtml(storeData.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                    </div>
+                </div>`;
+            }
+
+            // TV / Vídeo se configurado pelo Admin Master
+            let tvVideoHTML = '';
+            const rawTvUrls = (storeData.tvUrls && storeData.tvUrls.length > 0) ? storeData.tvUrls : (storeData.tvUrl ? storeData.tvUrl.split(/[\n,;|]+/).map(x => x.trim()).filter(Boolean) : []);
+            window.tvVideosList = rawTvUrls.map(u => getEmbedUrl(u)).filter(m => m && m.url);
+            window.currentTvVideoIndex = 0;
+            if (window.tvVideosList.length > 0) {
+                const firstMedia = window.tvVideosList[0];
+                let firstEmbedUrl = firstMedia.url;
+                if (!firstMedia.isDirect && firstEmbedUrl.includes('youtube.com/embed/')) {
+                    firstEmbedUrl = firstEmbedUrl.replace('fs=1', 'fs=0');
+                    if (!firstEmbedUrl.includes('fs=0')) firstEmbedUrl += (firstEmbedUrl.includes('?') ? '&' : '?') + 'fs=0&playsinline=1';
+                }
+                tvVideoHTML = `
+                <div class="max-w-2xl mx-auto px-4 my-3 w-full">
+                    <div class="rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-sm">
+                        <div class="px-3.5 py-2 flex items-center justify-between text-white text-xs font-semibold border-b border-slate-800">
+                            <span class="flex items-center gap-1.5"><i data-lucide="tv" class="w-3.5 h-3.5 text-red-400"></i> TV ${safeCardapioHtml(storeData.name)}</span>
+                            ${firstMedia.isDirect ? `
+                            <button type="button" onclick="window.toggleTvSound()" id="tv-header-sound-btn" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="${window.tvIsMuted !== false ? 'volume-x' : 'volume-2'}" id="tv-header-sound-icon" class="w-3.5 h-3.5"></i>
+                                <span id="tv-header-sound-text">${window.tvIsMuted !== false ? 'Ligar som' : 'Som ligado'}</span>
+                            </button>` : ''}
+                        </div>
+                        <div id="tv-player-media-container" class="aspect-video w-full bg-black">
+                            ${firstMedia.isDirect ? `
+                                <div class="relative w-full h-full" id="tv-video-wrapper">
+                                    <video id="tv-store-player" src="${firstMedia.url}" autoplay muted playsinline webkit-playsinline controls class="w-full h-full object-contain bg-black" onended="window.onTvVideoEnded()"></video>
+                                </div>
+                            ` : `<iframe src="${firstEmbedUrl}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" class="w-full h-full"></iframe>`}
+                        </div>
+                    </div>
+                </div>`;
+            }
+
+            app.innerHTML = `
+                ${mesaBanner || ''}
+                ${!ohStatus.isOpen ? `
+                <div onclick="window.openOperatingHoursModal()" class="bg-red-600 hover:bg-red-700 text-white py-2.5 px-4 text-center font-semibold text-xs z-30 relative cursor-pointer transition-colors flex items-center justify-center gap-2">
+                    <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
+                    <span>Fechado no momento — Clique aqui para ver os horários</span>
+                </div>
+                ` : ''}
+
+                <div class="min-h-screen bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 flex flex-col cardapio-shell">
+                    <!-- Cabeçalho Limpo do Cardápio -->
+                    <header class="w-full max-w-2xl mx-auto px-4 pt-3 pb-2">
+                        <div class="flex items-center justify-between gap-3 py-2 border-b border-slate-100 dark:border-slate-800">
+                            <button type="button" onclick="window.openCardapioInfoModal()" class="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer py-1">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                                <span>Horários e endereço</span>
+                                <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
+                            </button>
+
+                            <div class="flex items-center gap-2">
+                                ${storeData.appLink ? `
+                                <a href="${storeData.appLink.startsWith('http') ? storeData.appLink : 'https://' + storeData.appLink}" target="_blank" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
+                                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                                    <span>App</span>
+                                </a>
+                                ` : ''}
+                                <button type="button" onclick="toggleTheme()" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer" title="Alternar tema">
+                                    <i data-lucide="sun" class="hidden dark:block w-4 h-4"></i>
+                                    <i data-lucide="moon" class="dark:hidden w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3.5 pt-3.5 pb-1">
+                            ${storeData.logo ? `
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 overflow-hidden shrink-0 flex items-center justify-center p-1 shadow-xs">
+                                <img src="${proxyImg(storeData.logo)}" alt="${safeCardapioHtml(storeData.name)}" class="w-full h-full object-contain" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                            </div>
+                            ` : ''}
+                            <div class="min-w-0 flex-1">
+                                <h1 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">${safeCardapioHtml(storeData.name)}</h1>
+                                ${storeData.subtitle ? `<p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate mt-0.5">${safeCardapioHtml(storeData.subtitle)}</p>` : ''}
+                                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 mt-1 flex-wrap">
+                                    <span class="font-semibold ${ohStatus.isOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}">${ohStatus.isOpen ? 'Aberto agora' : 'Fechado agora'}</span>
+                                    ${ohStatus.todayText ? `<span aria-hidden="true">·</span><span>${safeCardapioHtml(ohStatus.todayText)}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+
+                    ${promoBannersHTML}
+                    ${tvVideoHTML}
+
+                    <!-- Busca rápida -->
+                    <div class="w-full max-w-2xl mx-auto px-4 pt-2 pb-2">
+                        <div class="relative flex items-center">
+                            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none"></i>
+                            <input type="text" id="cardapio-search-input" value="${safeCardapioHtml(searchQuery)}" oninput="window.handleSearch(this.value)" placeholder="Buscar no cardápio..." class="w-full pl-10 pr-9 py-2.5 bg-slate-100/90 dark:bg-slate-800 rounded-xl text-sm text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:ring-2 focus:ring-slate-300 dark:focus:ring-slate-600 transition-all">
+                            <button type="button" id="cardapio-search-clear" onclick="const inp = document.getElementById('cardapio-search-input'); if(inp){ inp.value=''; window.handleSearch(''); inp.focus(); }" class="${searchQuery ? '' : 'hidden'} absolute right-2.5 p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white cursor-pointer" aria-label="Limpar busca">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Abas Sticky de Categorias -->
+                    ${cats.length > 0 ? `
+                    <nav id="cardapio-sticky-tabs" class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+                        <div class="max-w-2xl mx-auto px-4">
+                            <div id="cardapio-cat-tabs" class="flex items-center gap-1.5 overflow-x-auto scrollbar-hide py-2.5">
+                                ${cats.map((cat, idx) => {
+                                    const isActive = window.cardapioActiveCategory === cat;
+                                    return `
+                                    <button type="button" data-cat-idx="${idx}" onclick="window.scrollToCardapioCategory(${idx}, '${safeCardapioHtml(cat).replace(/'/g, "\\'")}')"
+                                        class="cardapio-cat-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer ${isActive ? 'font-bold text-white shadow-xs' : 'font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}"
+                                        style="${isActive ? `background-color: ${accent}; color: #ffffff;` : ''}">
+                                        ${safeCardapioHtml(cat)}
+                                    </button>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </nav>
+                    ` : ''}
+
+                    <!-- Corpo do Cardápio (Mais Pedidos + Seções por Categoria) -->
+                    <main id="cardapio-menu-sections" class="w-full max-w-2xl mx-auto px-4 pt-3 pb-28 flex-1">
+                    </main>
+
+                    ${(storeData.paymentBadgeImage && storeData.paymentBadgeImage.trim() !== '' && storeData.paymentBadgeImage !== 'undefined') ? `
+                    <div class="max-w-2xl mx-auto px-4 py-6 text-center w-full border-t border-slate-100 dark:border-slate-800">
+                        <p class="text-[11px] font-semibold uppercase tracking-wider mb-3 text-slate-400">Meios de pagamento aceitos</p>
+                        <img src="${proxyImg(storeData.paymentBadgeImage)}" alt="Bandeiras de Pagamento" class="max-w-[340px] w-full h-auto object-contain mx-auto" referrerpolicy="no-referrer">
+                    </div>
+                    ` : ''}
+
+                    <footer class="border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60 py-8 px-4 pb-28">
+                        <div class="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+                            <div class="space-y-1">
+                                <p class="font-bold text-sm text-slate-900 dark:text-white">${safeCardapioHtml(storeData.name)}</p>
+                                ${storeData.address ? `<p class="text-xs text-slate-500 dark:text-slate-400">${safeCardapioHtml(storeData.address)}</p>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2.5 flex-wrap justify-center">
+                                ${storeData.whatsapp ? `
+                                <a href="#" onclick="window.openResilientWhatsApp('55' + '${storeData.whatsapp.replace(/\D/g, '')}', ''); return false;" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
+                                    <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-500"></i> WhatsApp
+                                </a>
+                                ` : ''}
+                                <button type="button" onclick="toggleAI(true)" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="headset" class="w-3.5 h-3.5"></i> Atendimento
+                                </button>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            `;
+
+            window.renderCardapioMenuBody();
+
+            const cartFab = document.getElementById('cart-fab');
+            if (cartFab) cartFab.classList.add('hidden');
+            const appFab = document.getElementById('app-download-fab');
+            if (appFab) appFab.classList.add('hidden');
+
+            window.updateCardapioBagUI();
+            window.initCardapioScrollSpy();
+            if (window.initPromoCarouselAutoPlay) window.initPromoCarouselAutoPlay();
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.renderCardapioMenuBody = function() {
+            const container = document.getElementById('cardapio-menu-sections');
+            if (!container || !storeData) return;
+
+            const clearBtn = document.getElementById('cardapio-search-clear');
+            if (clearBtn) clearBtn.classList.toggle('hidden', !searchQuery);
+
+            const accent = storeData.primaryColor || '#dc2626';
+            const allAvailable = (storeData.products || []).filter(p => p && p.available !== false);
+
+            let filtered = allAvailable;
+            if (searchQuery) {
+                const q = searchQuery.toLowerCase().trim();
+                filtered = allAvailable.filter(p =>
+                    (p.name && p.name.toLowerCase().includes(q)) ||
+                    (p.description && p.description.toLowerCase().includes(q)) ||
+                    (p.category && p.category.toLowerCase().includes(q))
+                );
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="py-16 text-center space-y-3">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
+                            <i data-lucide="search-x" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-900 dark:text-white">Nenhum item encontrado</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Tente buscar outro nome ou limpar a pesquisa.</p>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+                return;
+            }
+
+            let html = '';
+
+            // Seção "Mais pedidos" (carrossel horizontal quando não está buscando)
+            if (!searchQuery) {
+                let mostOrdered = allAvailable.filter(p => p.f || String(p.description || '').toLowerCase().includes('mais pedido'));
+                if (mostOrdered.length === 0 && allAvailable.length >= 4) {
+                    mostOrdered = allAvailable.slice(0, 5);
+                }
+                if (mostOrdered.length > 0) {
+                    html += `
+                    <section class="pt-2 pb-5 border-b border-slate-100 dark:border-slate-800">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-3">
+                            <i data-lucide="flame" class="w-4 h-4" style="color: ${accent}"></i>
+                            <span>Mais pedidos</span>
+                        </h2>
+                        <div class="flex gap-3 overflow-x-auto scrollbar-hide pb-1 snap-x snap-mandatory">
+                            ${mostOrdered.map(p => {
+                                const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '';
+                                const isOut = hasStock && parseInt(p.stock, 10) <= 0;
+                                const priceNum = parseCardapioPrice(p.price);
+                                const priceText = priceNum > 0 ? formatCurrency(p.price) : 'Consultar';
+                                return `
+                                <button type="button" onclick="window.openCardapioProductModal('${p.id}')" class="snap-start shrink-0 w-[136px] sm:w-[150px] text-left group cursor-pointer ${isOut ? 'opacity-60' : ''}">
+                                    <div class="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-100 dark:border-slate-800 relative">
+                                        ${p.image ? `<img src="${proxyImg(p.image)}" alt="${safeCardapioHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : `<div class="w-full h-full flex items-center justify-center text-slate-300"><i data-lucide="utensils" class="w-7 h-7"></i></div>`}
+                                    </div>
+                                    <p class="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white line-clamp-2 mt-2 leading-snug">${safeCardapioHtml(p.name)}</p>
+                                    <p class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1 cardapio-tabular">${isOut ? '<span class="text-red-500">Esgotado</span>' : priceText}</p>
+                                </button>`;
+                            }).join('')}
+                        </div>
+                    </section>
+                    `;
+                }
+            }
+
+            // Agrupa produtos filtrados mantendo a ordem original das categorias
+            const grouped = new Map();
+            filtered.forEach(p => {
+                const c = String(p.category || 'Cardápio').trim() || 'Cardápio';
+                if (!grouped.has(c)) grouped.set(c, []);
+                grouped.get(c).push(p);
+            });
+
+            grouped.forEach((items, catName) => {
+                const catIdx = window.cardapioCategoryOrder.indexOf(catName);
+                const sectionId = catIdx >= 0 ? `cardapio-cat-${catIdx}` : `cardapio-cat-extra`;
+                html += `
+                <section id="${sectionId}" data-cat-name="${safeCardapioHtml(catName)}" class="cardapio-cat-section scroll-mt-16 pt-5 pb-2">
+                    <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2">${safeCardapioHtml(catName)}</h2>
+                    <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                        ${items.map(p => {
+                            const { badge, cleanDesc } = extractCardapioBadgeAndDesc(p.description);
+                            const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '';
+                            const stockNum = hasStock ? parseInt(p.stock, 10) : null;
+                            const isOut = hasStock && stockNum <= 0;
+                            const isLow = hasStock && stockNum > 0 && stockNum <= 3;
+                            const priceNum = parseCardapioPrice(p.price);
+                            const priceText = priceNum > 0 ? formatCurrency(p.price) : 'Consultar';
+
+                            return `
+                            <div onclick="window.openCardapioProductModal('${p.id}')" role="button" tabindex="0" class="py-3.5 px-2 -mx-2 rounded-xl flex items-start justify-between gap-3.5 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer ${isOut ? 'opacity-60' : ''}">
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="text-sm sm:text-[15px] font-semibold text-slate-900 dark:text-white leading-snug">${safeCardapioHtml(p.name)}</h3>
+                                        ${badge ? `<span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">${safeCardapioHtml(badge)}</span>` : ''}
+                                    </div>
+                                    ${cleanDesc ? `<p class="text-xs sm:text-[13px] text-slate-500 dark:text-slate-400 line-clamp-2 mt-1 leading-relaxed">${safeCardapioHtml(cleanDesc)}</p>` : ''}
+                                    <div class="mt-2.5 flex items-center gap-2.5 flex-wrap cardapio-tabular">
+                                        <span class="text-sm font-bold text-slate-900 dark:text-white">${priceText}</span>
+                                        ${isOut ? `<span class="text-xs font-semibold text-red-500">Esgotado</span>` : (isLow ? `<span class="text-xs font-medium text-amber-600 dark:text-amber-400">Últimas ${stockNum} un</span>` : '')}
+                                    </div>
+                                </div>
+                                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-100 dark:border-slate-700/60 shrink-0 flex items-center justify-center">
+                                    ${p.image ? `<img src="${proxyImg(p.image)}" alt="${safeCardapioHtml(p.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : `<i data-lucide="utensils" class="w-7 h-7 text-slate-300"></i>`}
+                                </div>
+                            </div>
+                            `;
+                        }).join('')}
+                    </div>
+                </section>
+                `;
+            });
+
+            container.innerHTML = html;
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.scrollToCardapioCategory = function(idx, catName) {
+            window.cardapioActiveCategory = catName;
+            window.highlightCardapioTab(idx);
+            const target = document.getElementById(`cardapio-cat-${idx}`);
+            if (target) {
+                const stickyBar = document.getElementById('cardapio-sticky-tabs');
+                const offset = (stickyBar ? stickyBar.offsetHeight : 52) + 8;
+                const top = target.getBoundingClientRect().top + window.scrollY - offset;
+                window.scrollTo({ top, behavior: 'smooth' });
+            }
+        };
+
+        window.highlightCardapioTab = function(activeIdx) {
+            const accent = (storeData && storeData.primaryColor) || '#dc2626';
+            const tabs = document.querySelectorAll('.cardapio-cat-tab');
+            tabs.forEach(btn => {
+                const idx = parseInt(btn.getAttribute('data-cat-idx'), 10);
+                if (idx === activeIdx) {
+                    btn.className = 'cardapio-cat-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer font-bold text-white shadow-xs';
+                    btn.style.backgroundColor = accent;
+                    btn.style.color = '#ffffff';
+                    btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+                } else {
+                    btn.className = 'cardapio-cat-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm whitespace-nowrap shrink-0 transition-all cursor-pointer font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+                    btn.style.backgroundColor = '';
+                    btn.style.color = '';
+                }
+            });
+        };
+
+        window.initCardapioScrollSpy = function() {
+            if (window._cardapioScrollHandler) {
+                window.removeEventListener('scroll', window._cardapioScrollHandler);
+            }
+            window._cardapioScrollHandler = function() {
+                if (!isCardapioStore()) return;
+                const sections = document.querySelectorAll('.cardapio-cat-section');
+                if (!sections.length) return;
+                const stickyBar = document.getElementById('cardapio-sticky-tabs');
+                const threshold = (stickyBar ? stickyBar.offsetHeight : 52) + 32;
+                let currentIdx = 0;
+                sections.forEach(sec => {
+                    const rect = sec.getBoundingClientRect();
+                    if (rect.top <= threshold) {
+                        const m = (sec.id || '').match(/cardapio-cat-(\d+)/);
+                        if (m) currentIdx = parseInt(m[1], 10);
+                    }
+                });
+                if (window._lastSpyIdx !== currentIdx) {
+                    window._lastSpyIdx = currentIdx;
+                    window.highlightCardapioTab(currentIdx);
+                }
+            };
+            window.addEventListener('scroll', window._cardapioScrollHandler, { passive: true });
+        };
+
+        window.openCardapioInfoModal = function() {
+            const modal = document.getElementById('cardapio-info-modal');
+            if (!modal || !storeData) return;
+
+            const oh = storeData.oh || { mode: '24h' };
+            const statusInfo = window.checkStoreOperatingStatus(oh);
+            const DAYS_LIST = [
+                { id: '1', name: 'Segunda-feira' },
+                { id: '2', name: 'Terça-feira' },
+                { id: '3', name: 'Quarta-feira' },
+                { id: '4', name: 'Quinta-feira' },
+                { id: '5', name: 'Sexta-feira' },
+                { id: '6', name: 'Sábado' },
+                { id: '0', name: 'Domingo' }
+            ];
+
+            let hoursHTML = '';
+            if (!oh || !oh.mode || oh.mode === '24h') {
+                hoursHTML = `<p class="text-sm text-slate-600 dark:text-slate-300 font-medium">Aberto 24 horas por dia.</p>`;
+            } else {
+                const todayId = new Date().getDay().toString();
+                hoursHTML = `<div class="divide-y divide-slate-100 dark:divide-slate-800">${DAYS_LIST.map(d => {
+                    const conf = oh.days ? oh.days[d.id] : null;
+                    const isToday = d.id === todayId;
+                    const active = conf && conf.active;
+                    const hasSplit = conf && (conf.hasSplit || (conf.start2 && conf.end2));
+                    let txt = 'Fechado';
+                    if (active) {
+                        txt = hasSplit
+                            ? `${conf.start || '08:00'} - ${conf.end || '12:00'} · ${conf.start2 || '14:00'} - ${conf.end2 || '18:00'}`
+                            : `${conf.start || '08:00'} - ${conf.end || '22:00'}`;
+                    }
+                    return `
+                    <div class="py-2.5 flex items-center justify-between text-xs sm:text-sm ${isToday ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-600 dark:text-slate-400'}">
+                        <span>${d.name}${isToday ? ' (Hoje)' : ''}</span>
+                        <span class="${active ? '' : 'text-red-500'} cardapio-tabular">${txt}</span>
+                    </div>`;
+                }).join('')}</div>`;
+            }
+
+            modal.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden cardapio-shell text-left">
+                    <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900 dark:text-white">${safeCardapioHtml(storeData.name)}</h3>
+                            <p class="text-xs font-medium ${statusInfo.isOpen ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'}">${safeCardapioHtml(statusInfo.statusText)}</p>
+                        </div>
+                        <button type="button" onclick="window.closeCardapioInfoModal()" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </div>
+                    <div class="p-5 space-y-5 max-h-[75vh] overflow-y-auto custom-scrollbar">
+                        ${storeData.address ? `
+                        <div class="space-y-1">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Endereço</p>
+                            <p class="text-sm text-slate-800 dark:text-slate-200 flex items-start gap-2">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-slate-400 shrink-0 mt-0.5"></i>
+                                <span>${safeCardapioHtml(storeData.address)}</span>
+                            </p>
+                        </div>` : ''}
+                        <div class="space-y-1.5">
+                            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Horário de funcionamento</p>
+                            ${hoursHTML}
+                        </div>
+                    </div>
+                </div>
+            `;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeCardapioInfoModal = function() {
+            const modal = document.getElementById('cardapio-info-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        };
+
+        window.openCardapioProductModal = function(productId) {
+            if (!storeData) return;
+            const product = (storeData.products || []).find(p => p.id === productId);
+            if (!product) return;
+
+            const modal = document.getElementById('cardapio-item-modal');
+            const mediaCont = document.getElementById('cardapio-modal-media');
+            const titleEl = document.getElementById('cardapio-modal-title');
+            const descEl = document.getElementById('cardapio-modal-desc');
+            const badgeEl = document.getElementById('cardapio-modal-badge');
+            const varsCont = document.getElementById('cardapio-modal-variations');
+            const obsEl = document.getElementById('cardapio-modal-obs');
+            const qtyEl = document.getElementById('cardapio-modal-qty');
+            const addBtn = document.getElementById('cardapio-modal-add-btn');
+            const addLabel = document.getElementById('cardapio-modal-add-label');
+            const addPrice = document.getElementById('cardapio-modal-add-price');
+
+            const mediaItems = [];
+            if (product.image) mediaItems.push({ type: 'image', url: proxyImg(product.image) });
+            if (product.i2) mediaItems.push({ type: 'image', url: proxyImg(product.i2) });
+            if (product.i3) mediaItems.push({ type: 'image', url: proxyImg(product.i3) });
+            if (product.i4) mediaItems.push({ type: 'image', url: proxyImg(product.i4) });
+            if (product.i5) mediaItems.push({ type: 'image', url: proxyImg(product.i5) });
+            if (product.i6) mediaItems.push({ type: 'image', url: proxyImg(product.i6) });
+            if (product.videoUrl) {
+                const emb = getEmbedUrl(product.videoUrl);
+                if (emb && emb.url) mediaItems.push({ type: 'video', url: emb.url, isDirect: emb.isDirect });
+            }
+
+            let mediaHTML = `<button type="button" onclick="window.closeCardapioProductModal()" class="absolute top-3 right-3 z-30 w-9 h-9 rounded-full bg-white/95 dark:bg-slate-900/90 text-slate-800 dark:text-white shadow-md flex items-center justify-center hover:scale-105 transition-transform cursor-pointer" aria-label="Fechar"><i data-lucide="x" class="w-5 h-5"></i></button>`;
+            if (mediaItems.length > 1) {
+                const sid = `cardapio-swiper-${product.id}`;
+                mediaHTML += `
+                    <div id="${sid}" class="media-swiper absolute inset-0 flex overflow-x-auto snap-x snap-mandatory scroll-smooth w-full h-full">
+                        ${mediaItems.map(item => `
+                            <div class="snap-start shrink-0 w-full h-full relative bg-slate-100 dark:bg-slate-950">
+                                ${item.type === 'image' ? `<img src="${item.url}" alt="${safeCardapioHtml(product.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` :
+                                (item.isDirect ? `<video src="${item.url}" autoplay muted loop playsinline controls class="w-full h-full object-contain bg-black"></video>` : `<iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>`)}
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } else if (mediaItems.length === 1) {
+                const item = mediaItems[0];
+                mediaHTML += item.type === 'image'
+                    ? `<img src="${item.url}" alt="${safeCardapioHtml(product.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">`
+                    : (item.isDirect ? `<video src="${item.url}" autoplay muted loop playsinline controls class="w-full h-full object-contain bg-black"></video>` : `<iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>`);
+            } else {
+                mediaHTML += `<div class="w-full h-full flex items-center justify-center text-slate-300"><i data-lucide="utensils" class="w-12 h-12"></i></div>`;
+            }
+            mediaCont.innerHTML = mediaHTML;
+
+            const { badge, cleanDesc } = extractCardapioBadgeAndDesc(product.description);
+            const hasStock = product.stock !== null && product.stock !== undefined && product.stock !== '';
+            const stockNum = hasStock ? parseInt(product.stock, 10) : null;
+            const isOutOfStock = hasStock && stockNum <= 0;
+
+            badgeEl.innerHTML = badge ? `<span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300">${safeCardapioHtml(badge)}</span>` : '';
+            titleEl.textContent = product.name;
+            descEl.textContent = cleanDesc || '';
+            descEl.classList.toggle('hidden', !cleanDesc);
+
+            currentVariations = {};
+            varsCont.innerHTML = '';
+            if (obsEl) obsEl.value = '';
+
+            const options = [];
+            if (product.vars) {
+                const values = product.vars.split(',').map(v => v.trim()).filter(Boolean);
+                if (values.length > 0) options.push({ label: values[0].length > 4 ? 'Opção' : 'Tamanho', values });
+            }
+            if (product.sh_sizes) {
+                const values = product.sh_sizes.split(',').map(v => v.trim()).filter(Boolean);
+                if (values.length > 0) options.push({ label: 'Tamanho', values });
+            }
+            if (product.sh_colors) {
+                const values = product.sh_colors.split(',').map(v => v.trim()).filter(Boolean);
+                if (values.length > 0) options.push({ label: 'Sabor / Cor', values });
+            }
+            if (options.length === 0 && product.description && (product.description.includes('[') || product.description.includes('('))) {
+                const matches = product.description.match(/[\[\(](.*?)[\]\)]/g);
+                if (matches) {
+                    matches.forEach(m => {
+                        const values = m.substring(1, m.length - 1).split(',').map(v => v.trim()).filter(Boolean);
+                        if (values.length > 1) {
+                            options.push({ label: 'Opção', values });
+                        }
+                    });
+                }
+            }
+
+            options.forEach(opt => {
+                const block = document.createElement('div');
+                block.innerHTML = `
+                    <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-2">Escolha: ${safeCardapioHtml(opt.label)}</p>
+                    <div class="flex flex-wrap gap-2">
+                        ${opt.values.map(val => `
+                            <button type="button" onclick="window.selectCardapioVariation('${safeCardapioHtml(opt.label).replace(/'/g, "\\'")}', '${safeCardapioHtml(val).replace(/'/g, "\\'")}', this)" class="cardapio-var-btn px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-all cursor-pointer">
+                                ${safeCardapioHtml(val)}
+                            </button>
+                        `).join('')}
+                    </div>
+                `;
+                varsCont.appendChild(block);
+            });
+
+            const unitPrice = parseCardapioPrice(product.price);
+            window.cardapioModalState = {
+                productId: product.id,
+                qty: 1,
+                options,
+                unitPrice,
+                maxStock: hasStock ? stockNum : null
+            };
+            if (qtyEl) qtyEl.textContent = '1';
+
+            const accent = storeData.primaryColor || '#dc2626';
+            if (isOutOfStock) {
+                addBtn.style.backgroundColor = '#64748b';
+                addLabel.textContent = 'Esgotado';
+                addPrice.textContent = '';
+            } else {
+                addBtn.style.backgroundColor = accent;
+                addLabel.textContent = 'Adicionar';
+                addPrice.textContent = unitPrice > 0 ? formatCurrency(unitPrice) : 'Consultar';
+            }
+
+            addBtn.onclick = () => {
+                if (isOutOfStock) return;
+                for (const opt of window.cardapioModalState.options) {
+                    if (!currentVariations[opt.label]) {
+                        alert(`Por favor, selecione "${opt.label}" antes de adicionar.`);
+                        return;
+                    }
+                }
+                const obs = obsEl ? obsEl.value.trim() : '';
+                const qtyToAdd = window.cardapioModalState.qty || 1;
+                const prevCount = Array.isArray(cart) ? cart.reduce((s, i) => s + (i.quantity || 0), 0) : 0;
+                addToCart(product.id, { ...currentVariations }, obs, qtyToAdd, false);
+                const newCount = Array.isArray(cart) ? cart.reduce((s, i) => s + (i.quantity || 0), 0) : 0;
+                if (newCount > prevCount) {
+                    window.closeCardapioProductModal();
+                    window.showCardapioToast(`${product.name} adicionado à sacola`);
+                }
+            };
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.selectCardapioVariation = function(label, value, btn) {
+            currentVariations[label] = value;
+            const accent = (storeData && storeData.primaryColor) || '#dc2626';
+            const parent = btn.parentElement;
+            parent.querySelectorAll('.cardapio-var-btn').forEach(b => {
+                b.style.borderColor = '';
+                b.style.backgroundColor = '';
+                b.style.color = '';
+            });
+            btn.style.borderColor = accent;
+            btn.style.backgroundColor = accent;
+            btn.style.color = '#ffffff';
+        };
+
+        window.stepCardapioModalQty = function(delta) {
+            const st = window.cardapioModalState;
+            let next = st.qty + delta;
+            if (next < 1) next = 1;
+            if (st.maxStock !== null && st.maxStock > 0 && next > st.maxStock) {
+                next = st.maxStock;
+            }
+            st.qty = next;
+            const qtyEl = document.getElementById('cardapio-modal-qty');
+            const addPrice = document.getElementById('cardapio-modal-add-price');
+            if (qtyEl) qtyEl.textContent = String(next);
+            if (addPrice && st.unitPrice > 0) {
+                addPrice.textContent = formatCurrency(st.unitPrice * next);
+            }
+        };
+
+        window.closeCardapioProductModal = function() {
+            const modal = document.getElementById('cardapio-item-modal');
+            const mediaCont = document.getElementById('cardapio-modal-media');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            if (mediaCont) mediaCont.innerHTML = '';
+            document.body.style.overflow = '';
+        };
+
+        window.openCardapioCheckout = function() {
+            if (!Array.isArray(cart) || cart.length === 0) return;
+            const view = document.getElementById('cardapio-checkout-view');
+            if (!view) return;
+            window.cardapioCheckoutState.validationError = '';
+            view.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+            window.updateCardapioBagUI();
+            window.renderCardapioCheckout();
+            view.scrollTop = 0;
+        };
+
+        window.closeCardapioCheckout = function() {
+            const view = document.getElementById('cardapio-checkout-view');
+            if (view) view.classList.add('hidden');
+            document.body.style.overflow = '';
+            window.updateCardapioBagUI();
+        };
+
+        window.setCardapioDeliveryMode = function(mode) {
+            window.cardapioCheckoutState.deliveryMode = mode;
+            window.cardapioCheckoutState.validationError = '';
+            if (mode === 'pickup') {
+                selectedShippingZone = null;
+            }
+            window.renderCardapioCheckout();
+        };
+
+        window.tryMatchCardapioZone = function(neighborhoodText) {
+            if (!storeData || !Array.isArray(storeData.shippingZones) || storeData.shippingZones.length === 0) return;
+            const norm = normalizeCardapioText(neighborhoodText);
+            if (!norm) return;
+            const match = storeData.shippingZones.find(z => {
+                const zn = normalizeCardapioText(z.neighborhood);
+                return zn === norm || zn.includes(norm) || norm.includes(zn);
+            });
+            if (match) {
+                selectedShippingZone = match;
+            }
+        };
+
+        window.lookupCardapioCep = async function(rawCep) {
+            const clean = String(rawCep || '').replace(/\D/g, '');
+            if (clean.length !== 8) return;
+            window.cardapioCheckoutState.cepLoading = true;
+            try {
+                const resp = await fetch(`https://viacep.com.br/ws/${clean}/json/`);
+                const data = await resp.json();
+                if (data && !data.erro) {
+                    if (data.logradouro) window.cardapioCheckoutState.street = data.logradouro;
+                    if (data.bairro) {
+                        window.cardapioCheckoutState.neighborhood = data.bairro;
+                        window.tryMatchCardapioZone(data.bairro);
+                    }
+                    if (data.localidade) {
+                        window.cardapioCheckoutState.city = data.uf ? `${data.localidade} - ${data.uf}` : data.localidade;
+                    }
+                    window.saveCardapioProfile();
+                }
+            } catch (e) {
+                console.warn('CEP lookup falhou:', e);
+            } finally {
+                window.cardapioCheckoutState.cepLoading = false;
+                window.renderCardapioCheckout();
+            }
+        };
+
+        window.useCardapioGeolocation = function() {
+            const st = window.cardapioCheckoutState;
+            st.geoError = '';
+            if (!navigator.geolocation) {
+                st.geoError = 'Seu navegador não suporta localização automática. Preencha seu endereço abaixo.';
+                window.renderCardapioCheckout();
+                return;
+            }
+            st.geoLoading = true;
+            window.renderCardapioCheckout();
+
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                try {
+                    const { latitude, longitude } = pos.coords;
+                    const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&accept-language=pt-BR`);
+                    const data = await resp.json();
+                    const addr = data && data.address ? data.address : {};
+                    if (addr.road) st.street = addr.road;
+                    if (addr.house_number) st.number = addr.house_number;
+                    const nb = addr.suburb || addr.neighbourhood || addr.quarter || addr.city_district || '';
+                    if (nb) {
+                        st.neighborhood = nb;
+                        window.tryMatchCardapioZone(nb);
+                    }
+                    const ct = addr.city || addr.town || addr.village || addr.municipality || '';
+                    if (ct) st.city = ct;
+                    if (addr.postcode) st.cep = formatCepBR(addr.postcode);
+                    window.saveCardapioProfile();
+                } catch (e) {
+                    st.geoError = 'Não conseguimos completar o endereço pela localização. Preencha manualmente.';
+                } finally {
+                    st.geoLoading = false;
+                    window.renderCardapioCheckout();
+                }
+            }, () => {
+                st.geoLoading = false;
+                st.geoError = 'Não conseguimos sua localização. Verifique a permissão ou preencha o endereço.';
+                window.renderCardapioCheckout();
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        };
+
+        window.getCardapioCheckoutReadinessText = function() {
+            const st = window.cardapioCheckoutState;
+            const hasName = (st.customerName || '').trim().length >= 2;
+            const hasPhone = (st.customerPhone || '').replace(/\D/g, '').length >= 10;
+            if (st.deliveryMode === 'delivery') {
+                const hasZones = storeData && Array.isArray(storeData.shippingZones) && storeData.shippingZones.length > 0;
+                const hasAddr = (st.street || '').trim().length >= 2 && (st.number || '').trim().length >= 1;
+                if (!hasAddr && !hasName) return 'Preencha rua, número e seus dados';
+                if (!hasAddr) return 'Preencha rua e número para entrega';
+                if (hasZones && !selectedShippingZone) return 'Selecione seu bairro para taxa de entrega';
+            }
+            if (!hasName || !hasPhone) return 'Preencha seu nome e WhatsApp';
+            return 'Tudo pronto para enviar';
+        };
+
+        window.updateCardapioCheckoutReadinessDOM = function() {
+            const el = document.getElementById('cardapio-checkout-hint');
+            if (el) el.textContent = window.getCardapioCheckoutReadinessText();
+        };
+
+        window.addCardapioUpsellItem = function(productId) {
+            addToCart(productId, {}, '', 1, false);
+            window.renderCardapioCheckout();
+        };
+
+        window.copyCardapioPixKey = function() {
+            if (!storeData || !storeData.pixKey) return;
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(storeData.pixKey).then(() => {
+                    const btn = document.getElementById('cardapio-copy-pix-btn');
+                    if (btn) {
+                        btn.textContent = 'Chave copiada!';
+                        setTimeout(() => { btn.textContent = 'Copiar chave PIX'; }, 2000);
+                    }
+                });
+            }
+        };
+
+        window.renderCardapioCheckout = function() {
+            const view = document.getElementById('cardapio-checkout-view');
+            if (!view || !storeData) return;
+
+            const st = window.cardapioCheckoutState;
+            const accent = storeData.primaryColor || '#dc2626';
+            const urlParams = new URLSearchParams(window.location.search);
+            const tableNum = urlParams.get('m');
+            const safeCart = Array.isArray(cart) ? cart : [];
+
+            let subtotal = 0;
+            let totalItems = 0;
+            const bagItemsHTML = safeCart.map((item, idx) => {
+                const isWholesale = item.wholesaleMinQty && item.quantity >= item.wholesaleMinQty;
+                const priceToUse = isWholesale ? item.wholesalePrice : item.price;
+                const unitVal = parseCardapioPrice(priceToUse);
+                const lineVal = unitVal * (item.quantity || 1);
+                subtotal += lineVal;
+                totalItems += (item.quantity || 1);
+                const vars = Object.entries(item.variations || {}).map(([k, v]) => `${k}: ${v}`).join(' · ');
+                return `
+                <div class="flex items-center justify-between gap-3 py-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-sm font-semibold text-slate-900 dark:text-white leading-snug">${safeCardapioHtml(item.name)}</p>
+                        ${vars ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">${safeCardapioHtml(vars)}</p>` : ''}
+                        ${item.observation ? `<p class="text-xs text-amber-600 dark:text-amber-400 mt-0.5 italic">Obs: ${safeCardapioHtml(item.observation)}</p>` : ''}
+                        <p class="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-1 cardapio-tabular">${formatCurrency(lineVal)}</p>
+                    </div>
+                    <div class="flex items-center border border-slate-200 dark:border-slate-700 rounded-xl bg-slate-50 dark:bg-slate-800 shrink-0">
+                        <button type="button" onclick="window.updateQuantity(${idx}, -1)" class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold cursor-pointer" aria-label="Diminuir">-</button>
+                        <span class="w-7 text-center text-xs font-bold text-slate-900 dark:text-white cardapio-tabular">${item.quantity}</span>
+                        <button type="button" onclick="window.updateQuantity(${idx}, 1)" class="w-8 h-8 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold cursor-pointer" aria-label="Aumentar">+</button>
+                    </div>
+                </div>`;
+            }).join('');
+
+            // Upsell "Quer tal adicionar?"
+            let upsellHTML = '';
+            if (!st.upsellDismissed) {
+                const cartIds = new Set(safeCart.map(c => c.id));
+                const candidates = (storeData.products || []).filter(p => {
+                    if (!p || p.available === false || cartIds.has(p.id)) return false;
+                    const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '';
+                    if (hasStock && parseInt(p.stock, 10) <= 0) return false;
+                    return parseCardapioPrice(p.price) > 0;
+                });
+                const priorityRegex = /bebida|refri|suco|agua|água|acompanhamento|batata|por[cç][aã]o|sobremesa|doce|combo|promo/i;
+                const prioritized = [
+                    ...candidates.filter(p => priorityRegex.test(p.category || '')),
+                    ...candidates.filter(p => !priorityRegex.test(p.category || ''))
+                ].slice(0, 2);
+
+                if (prioritized.length > 0) {
+                    upsellHTML = `
+                    <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Quer tal adicionar?</h3>
+                            <button type="button" onclick="window.cardapioCheckoutState.upsellDismissed = true; window.renderCardapioCheckout();" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-white cursor-pointer">Não, obrigado</button>
+                        </div>
+                        <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                            ${prioritized.map(u => `
+                            <div class="py-2.5 flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div class="w-12 h-12 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 shrink-0">
+                                        ${u.image ? `<img src="${proxyImg(u.image)}" alt="${safeCardapioHtml(u.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : ''}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-white truncate">${safeCardapioHtml(u.name)}</p>
+                                        <p class="text-xs font-bold text-slate-600 dark:text-slate-300 cardapio-tabular">${formatCurrency(u.price)}</p>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="window.addCardapioUpsellItem('${u.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-white hover:bg-slate-50 dark:hover:bg-slate-800 shrink-0 cursor-pointer">
+                                    + Adicionar
+                                </button>
+                            </div>`).join('')}
+                        </div>
+                    </section>`;
+                }
+            }
+
+            // Desconto
+            let discountAmount = 0;
+            if (window.appliedGameDiscount) {
+                const disc = window.appliedGameDiscount;
+                if (disc.percent > 0) discountAmount = (subtotal * disc.percent) / 100;
+                else if (disc.fixed > 0) discountAmount = disc.fixed;
+                if (discountAmount > subtotal) discountAmount = subtotal;
+            }
+            const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+
+            const hasZones = Array.isArray(storeData.shippingZones) && storeData.shippingZones.length > 0;
+            const shippingPrice = (st.deliveryMode === 'delivery' && selectedShippingZone) ? parseCardapioPrice(selectedShippingZone.price) : 0;
+            const grandTotal = discountedSubtotal + shippingPrice;
+
+            const cardFeePercentage = storeData.cf ? parseFloat(storeData.cf) : 0;
+            let activeFee = 0;
+            if (selectedPaymentMethod === 'card' && selectedInstallment >= 4) {
+                activeFee = cardFeePercentage + (selectedInstallment - 4) * 1.5;
+            }
+            const finalTotal = activeFee > 0 ? (grandTotal * (1 + activeFee / 100)) : grandTotal;
+
+            const ohStatus = window.checkStoreOperatingStatus(storeData.oh);
+            const isDelivery = st.deliveryMode === 'delivery';
+
+            let shippingFeeDisplay = 'Grátis';
+            if (isDelivery) {
+                if (selectedShippingZone) shippingFeeDisplay = formatCurrency(shippingPrice);
+                else if (hasZones) shippingFeeDisplay = 'Selecione o bairro';
+                else shippingFeeDisplay = 'A combinar';
+            }
+
+            const hasGame = storeData && (storeData.gameActive === true || storeData.gameActive === 'true');
+            const minOrderVal = (storeData && storeData.gameMinOrderValue !== undefined) ? parseFloat(storeData.gameMinOrderValue) : 0;
+
+            view.innerHTML = `
+                <div class="min-h-screen flex flex-col">
+                    <!-- Topo Checkout -->
+                    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+                        <div class="max-w-xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight">Finalizar pedido</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">${safeCardapioHtml(storeData.name)}${tableNum ? ` · Mesa ${safeCardapioHtml(tableNum)}` : ''}</p>
+                            </div>
+                            <button type="button" onclick="window.closeCardapioCheckout()" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 cursor-pointer">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                                <span>Voltar ao cardápio</span>
+                            </button>
+                        </div>
+                    </header>
+
+                    <div class="max-w-xl mx-auto w-full px-4 py-5 pb-32 space-y-5 text-left">
+                        ${st.validationError ? `
+                        <div class="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs sm:text-sm font-semibold flex items-center gap-2">
+                            <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                            <span>${safeCardapioHtml(st.validationError)}</span>
+                        </div>` : ''}
+
+                        <!-- 1. Sua sacola -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-1">Sua sacola</h3>
+                            <div class="divide-y divide-slate-100 dark:divide-slate-800">
+                                ${bagItemsHTML}
+                            </div>
+                            <button type="button" onclick="window.closeCardapioCheckout()" class="mt-2 pt-2.5 border-t border-slate-100 dark:border-slate-800 w-full text-center text-xs sm:text-sm font-bold cursor-pointer py-1" style="color: ${accent}">
+                                + Adicionar mais itens
+                            </button>
+                        </section>
+
+                        <!-- 2. Upsell -->
+                        ${upsellHTML}
+
+                        <!-- 3. Como você quer receber? -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-4">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Como você quer receber?</h3>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <button type="button" onclick="window.setCardapioDeliveryMode('delivery')" class="py-3 px-4 rounded-xl border-2 text-sm font-semibold text-left transition-all cursor-pointer ${isDelivery ? 'text-slate-900 dark:text-white bg-slate-50/70 dark:bg-slate-800' : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}" style="${isDelivery ? `border-color: ${accent};` : ''}">
+                                    Entrega
+                                </button>
+                                <button type="button" onclick="window.setCardapioDeliveryMode('pickup')" class="py-3 px-4 rounded-xl border-2 text-sm font-semibold text-left transition-all cursor-pointer ${!isDelivery ? 'text-slate-900 dark:text-white bg-slate-50/70 dark:bg-slate-800' : 'border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}" style="${!isDelivery ? `border-color: ${accent};` : ''}">
+                                    ${tableNum ? `Mesa ${safeCardapioHtml(tableNum)} / Retirada` : 'Retirada'}
+                                </button>
+                            </div>
+
+                            ${isDelivery ? `
+                            <div class="space-y-3 pt-1">
+                                ${hasZones ? `
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Bairro para entrega (taxa)</label>
+                                    <select onchange="window.setShippingZone(this.value)" class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-medium text-slate-900 dark:text-white outline-none">
+                                        <option value="">Selecione seu bairro...</option>
+                                        ${storeData.shippingZones.map((z, i) => `<option value="${i}" ${selectedShippingZone && selectedShippingZone.neighborhood === z.neighborhood ? 'selected' : ''}>${safeCardapioHtml(z.neighborhood)} (+ ${formatCurrency(z.price)})</option>`).join('')}
+                                    </select>
+                                </div>` : ''}
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">CEP</label>
+                                        <input type="text" id="cardapio-cep" value="${safeCardapioHtml(st.cep)}" placeholder="00000-000" maxlength="9"
+                                            oninput="this.value = formatCepBR(this.value); window.cardapioCheckoutState.cep = this.value; window.saveCardapioProfile(); if(this.value.replace(/\\D/g,'').length === 8) window.lookupCardapioCep(this.value);"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                    </div>
+                                    <div class="flex items-end">
+                                        <button type="button" onclick="window.useCardapioGeolocation()" class="w-full py-2.5 px-3.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer transition-colors">
+                                            <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+                                            <span>${st.geoLoading ? 'Buscando localização...' : 'Usar minha localização'}</span>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                ${st.geoError ? `<p class="text-xs font-medium text-red-500">${safeCardapioHtml(st.geoError)}</p>` : ''}
+
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Rua *</label>
+                                    <input type="text" id="cardapio-street" value="${safeCardapioHtml(st.street)}" placeholder="Nome da rua ou avenida"
+                                        oninput="window.cardapioCheckoutState.street = this.value; window.saveCardapioProfile(); window.updateCardapioCheckoutReadinessDOM();"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Número *</label>
+                                        <input type="text" id="cardapio-number" value="${safeCardapioHtml(st.number)}" placeholder="Ex: 120"
+                                            oninput="window.cardapioCheckoutState.number = this.value; window.saveCardapioProfile(); window.updateCardapioCheckoutReadinessDOM();"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Complemento</label>
+                                        <input type="text" id="cardapio-complement" value="${safeCardapioHtml(st.complement)}" placeholder="Apto, bloco..."
+                                            oninput="window.cardapioCheckoutState.complement = this.value; window.saveCardapioProfile();"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Bairro</label>
+                                        <input type="text" id="cardapio-neighborhood" value="${safeCardapioHtml(st.neighborhood)}" placeholder="Seu bairro"
+                                            oninput="window.cardapioCheckoutState.neighborhood = this.value; window.saveCardapioProfile(); window.tryMatchCardapioZone(this.value);"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                    </div>
+                                    <div class="space-y-1">
+                                        <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Cidade</label>
+                                        <input type="text" id="cardapio-city" value="${safeCardapioHtml(st.city)}" placeholder="Sua cidade"
+                                            oninput="window.cardapioCheckoutState.city = this.value; window.saveCardapioProfile();"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Ponto de referência</label>
+                                    <input type="text" id="cardapio-reference" value="${safeCardapioHtml(st.reference)}" placeholder="Ex: Próximo à praça"
+                                        oninput="window.cardapioCheckoutState.reference = this.value; window.saveCardapioProfile();"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                                </div>
+                            </div>` : `
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm text-slate-700 dark:text-slate-300">
+                                ${tableNum ? `<p class="font-semibold">Atendimento na Mesa ${safeCardapioHtml(tableNum)}</p>` : `<p class="font-semibold">Retirar no balcão</p>`}
+                                ${storeData.address ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${safeCardapioHtml(storeData.address)}</p>` : ''}
+                            </div>`}
+                        </section>
+
+                        <!-- 4. Seus dados -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Seus dados</h3>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Nome *</label>
+                                <input type="text" id="cardapio-name" value="${safeCardapioHtml(st.customerName)}" placeholder="Seu nome completo"
+                                    oninput="window.cardapioCheckoutState.customerName = this.value; window.saveCardapioProfile(); window.updateCardapioCheckoutReadinessDOM();"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Celular (WhatsApp) *</label>
+                                <input type="tel" id="cardapio-phone" value="${safeCardapioHtml(st.customerPhone)}" placeholder="(11) 99999-0000" maxlength="15"
+                                    oninput="this.value = formatPhoneBR(this.value); window.cardapioCheckoutState.customerPhone = this.value; window.saveCardapioProfile(); window.updateCardapioCheckoutReadinessDOM();"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
+                            </div>
+                        </section>
+
+                        <!-- 5. Pagamento -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Pagamento</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                <button type="button" onclick="window.setPaymentMethod('cash')" class="p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${selectedPaymentMethod === 'cash' ? 'bg-slate-50 dark:bg-slate-800' : 'border-slate-200 dark:border-slate-700'}" style="${selectedPaymentMethod === 'cash' ? `border-color: ${accent};` : ''}">
+                                    <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><i data-lucide="banknote" class="w-4 h-4"></i> Dinheiro</div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Na entrega</p>
+                                </button>
+                                <button type="button" onclick="window.setPaymentMethod('card')" class="p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${selectedPaymentMethod === 'card' ? 'bg-slate-50 dark:bg-slate-800' : 'border-slate-200 dark:border-slate-700'}" style="${selectedPaymentMethod === 'card' ? `border-color: ${accent};` : ''}">
+                                    <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><i data-lucide="credit-card" class="w-4 h-4"></i> Cartão</div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Crédito ou débito</p>
+                                </button>
+                                <button type="button" onclick="window.setPaymentMethod('pix')" class="p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${selectedPaymentMethod === 'pix' ? 'bg-slate-50 dark:bg-slate-800' : 'border-slate-200 dark:border-slate-700'}" style="${selectedPaymentMethod === 'pix' ? `border-color: ${accent};` : ''}">
+                                    <div class="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white"><i data-lucide="qr-code" class="w-4 h-4"></i> Pix</div>
+                                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Pague via PIX</p>
+                                </button>
+                            </div>
+
+                            ${selectedPaymentMethod === 'cash' ? `
+                            <div class="pt-1 space-y-1">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300">Precisa de troco para quanto?</label>
+                                <input type="text" value="${safeCardapioHtml(window.cashChangeValue || '')}" placeholder="Ex: R$ 50,00 ou Não precisa"
+                                    oninput="window.setCashChange(this.value)"
+                                    class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none">
+                            </div>` : ''}
+
+                            ${selectedPaymentMethod === 'pix' && storeData.pixKey ? `
+                            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Chave PIX</p>
+                                    <p class="text-xs font-bold text-slate-900 dark:text-white truncate">${safeCardapioHtml(storeData.pixKey)}</p>
+                                </div>
+                                <button type="button" id="cardapio-copy-pix-btn" onclick="window.copyCardapioPixKey()" class="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-white shrink-0 cursor-pointer">
+                                    Copiar chave PIX
+                                </button>
+                            </div>` : ''}
+                        </section>
+
+                        <!-- 6. Cupom de desconto -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Cupom de desconto</h3>
+                            ${hasGame && !window.appliedGameDiscount && (minOrderVal === 0 || subtotal >= minOrderVal) ? `
+                            <div class="p-3 rounded-xl bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-purple-900 dark:text-purple-200">Roleta de prêmios disponível!</span>
+                                <button type="button" onclick="openGameModal()" class="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-xs font-bold cursor-pointer">Girar</button>
+                            </div>` : ''}
+                            ${window.appliedGameDiscount ? `
+                            <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-between gap-2">
+                                <div class="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                                    Cupom <strong>${safeCardapioHtml(window.appliedGameDiscount.couponCode)}</strong> (${safeCardapioHtml(window.appliedGameDiscount.prizeName)})
+                                </div>
+                                <button type="button" onclick="window.removeGameDiscount()" class="text-xs font-bold text-red-600 cursor-pointer">Remover</button>
+                            </div>` : `
+                            <div class="flex gap-2">
+                                <input type="text" id="cardapio-coupon-input" placeholder="Digite o código" class="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm uppercase text-slate-900 dark:text-white outline-none">
+                                <button type="button" onclick="window.applyManualCoupon(document.getElementById('cardapio-coupon-input').value)" class="px-4 py-2.5 bg-slate-900 dark:bg-white text-white dark:text-slate-900 rounded-xl text-xs font-bold cursor-pointer">Aplicar</button>
+                            </div>`}
+                        </section>
+
+                        <!-- 7. Observações do pedido -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Observações do pedido</h3>
+                            <textarea id="cardapio-order-notes" rows="2" placeholder="Ex: Interfone com defeito, ligar ao chegar."
+                                oninput="window.cardapioCheckoutState.orderNotes = this.value"
+                                class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none resize-none">${safeCardapioHtml(st.orderNotes)}</textarea>
+                        </section>
+
+                        <!-- 8. Resumo -->
+                        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-2 cardapio-tabular">
+                            <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-2">Resumo</h3>
+                            <div class="flex justify-between text-sm text-slate-600 dark:text-slate-400">
+                                <span>Subtotal (${totalItems} ${totalItems === 1 ? 'item' : 'itens'})</span>
+                                <span class="font-medium text-slate-900 dark:text-white">${formatCurrency(subtotal)}</span>
+                            </div>
+                            ${discountAmount > 0 ? `
+                            <div class="flex justify-between text-sm text-emerald-600 dark:text-emerald-400">
+                                <span>Desconto</span>
+                                <span class="font-medium">- ${formatCurrency(discountAmount)}</span>
+                            </div>` : ''}
+                            <div class="flex justify-between text-sm text-slate-600 dark:text-slate-400">
+                                <span>Taxa de entrega</span>
+                                <span class="font-medium text-slate-900 dark:text-white">${shippingFeeDisplay}</span>
+                            </div>
+                            <div class="flex justify-between text-base font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-100 dark:border-slate-800">
+                                <span>Total</span>
+                                <span>${formatCurrency(finalTotal)}</span>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Barra Inferior Fixa Enviar Pedido -->
+                    <div class="fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800 px-4 py-3">
+                        <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+                            <span id="cardapio-checkout-hint" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[45%]">${safeCardapioHtml(window.getCardapioCheckoutReadinessText())}</span>
+                            ${ohStatus.isOpen ? `
+                            <button type="button" onclick="window.submitCardapioOrder()" class="flex-1 sm:flex-initial sm:min-w-[240px] py-3 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-between gap-3 shadow-md active-scale cursor-pointer" style="background-color: ${accent}">
+                                <span>Enviar pedido</span>
+                                <span class="cardapio-tabular">${formatCurrency(finalTotal)}</span>
+                            </button>` : `
+                            <button type="button" onclick="window.openOperatingHoursModal()" class="flex-1 sm:flex-initial py-3 px-4 rounded-xl bg-red-600 text-white font-bold text-sm text-center cursor-pointer">
+                                Fechado no momento
+                            </button>`}
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.submitCardapioOrder = function() {
+            const ohStatus = window.checkStoreOperatingStatus(storeData.oh);
+            if (!ohStatus.isOpen) {
+                window.openOperatingHoursModal();
+                return;
+            }
+
+            const st = window.cardapioCheckoutState;
+            const urlParams = new URLSearchParams(window.location.search);
+            const tableNum = urlParams.get('m');
+            const isDelivery = st.deliveryMode === 'delivery';
+            const hasZones = Array.isArray(storeData.shippingZones) && storeData.shippingZones.length > 0;
+
+            if (isDelivery) {
+                if (!(st.street || '').trim() || !(st.number || '').trim()) {
+                    st.validationError = 'Por favor, informe a Rua e o Número para entrega.';
+                    window.renderCardapioCheckout();
+                    document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                    return;
+                }
+                if (hasZones && !selectedShippingZone) {
+                    st.validationError = 'Por favor, selecione seu bairro para calcular a taxa de entrega.';
+                    window.renderCardapioCheckout();
+                    document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                    return;
+                }
+            }
+
+            if (!(st.customerName || '').trim()) {
+                st.validationError = 'Por favor, informe seu Nome.';
+                window.renderCardapioCheckout();
+                document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                return;
+            }
+            if ((st.customerPhone || '').replace(/\D/g, '').length < 10) {
+                st.validationError = 'Por favor, informe seu WhatsApp com DDD.';
+                window.renderCardapioCheckout();
+                document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                return;
+            }
+
+            for (const item of cart) {
+                const prod = (storeData.products || []).find(p => p.id === item.id);
+                if (prod && prod.stock !== null && prod.stock !== undefined && prod.stock !== '') {
+                    const stockNum = parseInt(prod.stock, 10);
+                    const totalInCart = cart.filter(ci => ci.id === item.id).reduce((sum, ci) => sum + (ci.quantity || 0), 0);
+                    if (stockNum <= 0 || totalInCart > stockNum) {
+                        st.validationError = `O item "${item.name}" está indisponível ou excede o estoque (${stockNum} un).`;
+                        window.renderCardapioCheckout();
+                        document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                        return;
+                    }
+                }
+            }
+
+            st.validationError = '';
+            window.saveCardapioProfile();
+
+            const orderNumStr = '#' + String(Math.floor(1000 + Math.random() * 9000));
+            let message = `*Novo Pedido ${orderNumStr} - ${storeData.name}*\n`;
+            message += `*Cliente:* ${st.customerName.trim()}\n`;
+            message += `*WhatsApp:* ${st.customerPhone.trim()}\n`;
+            if (tableNum) message += `*Mesa:* ${tableNum}\n`;
+
+            const vendorCode = urlParams.get('v');
+            if (vendorCode) {
+                const vendorObj = (storeData.vendors || []).find(v => v.code === vendorCode);
+                message += `*Vendedor:* ${vendorObj ? vendorObj.name : vendorCode}\n`;
+            }
+
+            message += `\n*Itens do Pedido:*\n`;
+            let subtotal = 0;
+            const itemsList = [];
+            cart.forEach(item => {
+                const isWholesale = item.wholesaleMinQty && item.quantity >= item.wholesaleMinQty;
+                const priceToUse = isWholesale ? item.wholesalePrice : item.price;
+                const lineTotal = parseCardapioPrice(priceToUse) * item.quantity;
+                subtotal += lineTotal;
+                const priceDisplay = formatCurrency(priceToUse);
+                const vars = Object.entries(item.variations || {}).map(([k, v]) => `${k}: ${v}`).join(', ');
+                const obs = item.observation ? ` (Obs: ${item.observation})` : '';
+                message += `- ${item.quantity}x ${item.name}${vars ? ` [${vars}]` : ''}${obs} (${formatCurrency(lineTotal)})\n`;
+
+                itemsList.push({
+                    id: item.id || '',
+                    name: item.name || '',
+                    quantity: item.quantity || 1,
+                    price: priceToUse || '0',
+                    formattedPrice: priceDisplay,
+                    variations: item.variations || {},
+                    observation: item.observation || '',
+                    isWholesale: !!isWholesale
+                });
+            });
+
+            let discountAmount = 0;
+            let total = subtotal;
+            if (window.appliedGameDiscount) {
+                const disc = window.appliedGameDiscount;
+                if (disc.percent > 0) discountAmount = (subtotal * disc.percent) / 100;
+                else if (disc.fixed > 0) discountAmount = disc.fixed;
+                if (discountAmount > subtotal) discountAmount = subtotal;
+                if (discountAmount > 0) {
+                    message += `\n*Subtotal:* ${formatCurrency(subtotal)}`;
+                    message += `\n*Cupom (${disc.couponCode}):* -${formatCurrency(discountAmount)}`;
+                    total = Math.max(0, subtotal - discountAmount);
+                }
+            }
+
+            let shippingPrice = 0;
+            let fullAddress = tableNum ? `Mesa ${tableNum}` : 'Retirada no Local / Balcão';
+            if (isDelivery) {
+                const parts = [
+                    `${st.street.trim()}, ${st.number.trim()}`,
+                    st.complement ? st.complement.trim() : '',
+                    st.neighborhood ? st.neighborhood.trim() : '',
+                    st.city ? st.city.trim() : '',
+                    st.cep ? `CEP ${st.cep.trim()}` : ''
+                ].filter(Boolean);
+                fullAddress = parts.join(' - ');
+                message += `\n\n*Tipo:* Entrega`;
+                message += `\n*Endereço:* ${fullAddress}`;
+                if (st.reference && st.reference.trim()) message += `\n*Referência:* ${st.reference.trim()}`;
+                if (selectedShippingZone) {
+                    shippingPrice = parseCardapioPrice(selectedShippingZone.price);
+                    message += `\n*Taxa de Entrega (${selectedShippingZone.neighborhood}):* ${formatCurrency(shippingPrice)}`;
+                    total += shippingPrice;
+                }
+            } else {
+                message += `\n\n*Tipo:* ${tableNum ? `Atendimento na Mesa ${tableNum}` : 'Retirada no Local'}`;
+            }
+
+            const cardFeePercentage = storeData.cf ? parseFloat(storeData.cf) : 0;
+            let activeFee = 0;
+            if (selectedPaymentMethod === 'card' && selectedInstallment >= 4) {
+                activeFee = cardFeePercentage + (selectedInstallment - 4) * 1.5;
+            }
+            const finalTotal = activeFee > 0 ? (total * (1 + activeFee / 100)) : total;
+
+            if (selectedPaymentMethod === 'pix') {
+                message += `\n*Pagamento:* PIX`;
+                if (storeData.pixKey) message += ` (Chave: ${storeData.pixKey})`;
+            } else if (selectedPaymentMethod === 'cash') {
+                message += `\n*Pagamento:* Dinheiro`;
+                message += window.cashChangeValue && window.cashChangeValue.trim() ? ` (Troco para: ${window.cashChangeValue.trim()})` : ` (Sem troco)`;
+            } else {
+                message += `\n*Pagamento:* Cartão na entrega`;
+            }
+
+            if (st.orderNotes && st.orderNotes.trim()) {
+                message += `\n*Observações:* ${st.orderNotes.trim()}`;
+            }
+
+            message += `\n\n*TOTAL: ${formatCurrency(finalTotal)}*`;
+
+            const currentStoreId = urlParams.get('id') || urlParams.get('s') || window.currentStoreSlug || (storeData && storeData.slug) || (storeData.whatsapp || '').replace(/\D/g, '');
+            const cleanOrderNum = orderNumStr.replace('#', '').trim();
+            const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanOrderNum)}&s=${encodeURIComponent(currentStoreId)}`;
+            message += `\n\n🛵 *Acompanhe seu pedido:*\n${trackingUrl}`;
+
+            try {
+                if (window.db && window.firebaseUtils && window.firebaseUtils.addDoc && window.firebaseUtils.collection) {
+                    const orderDoc = {
+                        storeSlug: currentStoreId,
+                        storeWhatsapp: (storeData.whatsapp || '').replace(/\D/g, ''),
+                        storeName: storeData.name || '',
+                        orderNumber: orderNumStr,
+                        vendorCode: vendorCode || '',
+                        customerName: st.customerName.trim(),
+                        customerPhone: st.customerPhone.trim(),
+                        customerAddress: fullAddress + (st.reference ? ` (Ref: ${st.reference.trim()})` : ''),
+                        shippingType: isDelivery ? 'delivery' : 'pickup',
+                        shippingNeighborhood: isDelivery ? (selectedShippingZone ? selectedShippingZone.neighborhood : (st.neighborhood || '')) : '',
+                        shippingPrice: shippingPrice,
+                        items: itemsList,
+                        orderObservation: (st.orderNotes || '').trim(),
+                        subtotal: subtotal,
+                        discountAmount: discountAmount,
+                        discountDesc: window.appliedGameDiscount ? (window.appliedGameDiscount.prizeName || 'Cupom') : '',
+                        cardFee: activeFee,
+                        total: finalTotal,
+                        formattedTotal: formatCurrency(finalTotal),
+                        paymentMethod: selectedPaymentMethod,
+                        cashChange: window.cashChangeValue || '',
+                        installments: selectedInstallment || 1,
+                        status: 'pending',
+                        createdAt: new Date().toISOString(),
+                        timestamp: Date.now()
+                    };
+
+                    window.firebaseUtils.addDoc(window.firebaseUtils.collection(window.db, "orders"), orderDoc).catch(e => console.warn("Erro ao salvar order global:", e));
+                    if (currentStoreId) {
+                        window.firebaseUtils.addDoc(window.firebaseUtils.collection(window.db, "stores", currentStoreId, "orders"), orderDoc).catch(e => console.warn("Erro ao salvar order na store:", e));
+                    }
+                }
+            } catch (e) {
+                console.warn("Erro ao salvar pedido do cardápio:", e);
+            }
+
+            try {
+                localStorage.setItem('last_active_order', JSON.stringify({
+                    orderNumber: orderNumStr,
+                    storeSlug: currentStoreId,
+                    total: finalTotal,
+                    timestamp: Date.now()
+                }));
+            } catch (e) {}
+
+            let whatsapp = (storeData.whatsapp || '').replace(/\D/g, '');
+            if (whatsapp.length <= 11 && whatsapp.length > 0) whatsapp = '55' + whatsapp;
+            if (whatsapp) {
+                window.openResilientWhatsApp(whatsapp, message);
+            }
+
+            setTimeout(() => {
+                window.showOrderSuccessTrackingModal(orderNumStr, currentStoreId, trackingUrl);
+                window.clearCartAfterCheckout();
+            }, 600);
+        };
     </script>
 </body>
 </html>

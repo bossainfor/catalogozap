@@ -340,6 +340,21 @@
                                 </div>
                             </div>
 
+                            <!-- MODO DE RECEBIMENTO DE PEDIDOS (WHATSAPP VS PAINEL DIRETO) -->
+                            <div class="p-4 sm:p-5 bg-emerald-50/70 rounded-2xl border border-emerald-200/80 space-y-2.5">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="send" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                                    <label for="order-flow" class="text-xs font-black uppercase tracking-wider text-emerald-900">Como você quer receber os pedidos?</label>
+                                </div>
+                                <select id="order-flow" onchange="window.saveDraft()" class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-emerald-200 focus:border-emerald-500 outline-none transition-all font-bold text-xs sm:text-sm text-slate-800 shadow-xs cursor-pointer">
+                                    <option value="whatsapp">WhatsApp + Painel (Padrão: abre WhatsApp e salva no Painel)</option>
+                                    <option value="panel">Direto no Painel + Tela PIX/Rastreio (Não abre WhatsApp automático)</option>
+                                </select>
+                                <p class="text-[10px] text-emerald-800/85 font-semibold leading-relaxed">
+                                    No modo <strong>Direto no Painel</strong>, o cliente vai direto para a tela do pedido com <strong>QR Code PIX Copia e Cola</strong> e acompanhamento ao vivo (com botão opcional do WhatsApp lá embaixo), e o pedido toca alerta no seu <strong>Gestor de Pedidos</strong>.
+                                </p>
+                            </div>
+
                             <!-- Link da Imagem com as Bandeiras de Cartões & Pix -->
                             <div class="space-y-2 border-t border-slate-200/65 pt-4">
                                 <label class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 leading-none">
@@ -1173,6 +1188,7 @@
                 paymentBadgeImage: document.getElementById('payment-badge-image').value,
                 pixKey: document.getElementById('pix-key').value,
                 cardFee: document.getElementById('card-fee').value,
+                orderFlow: document.getElementById('order-flow')?.value || 'whatsapp',
                 oh: window.operatingHoursData,
                 shippingZones: window.shippingZones,
                 promotionalBanners: window.promotionalBanners,
@@ -1267,6 +1283,7 @@
                 document.getElementById('payment-badge-image').value = draft.paymentBadgeImage || '';
                 document.getElementById('pix-key').value = draft.pixKey || '';
                 document.getElementById('card-fee').value = draft.cardFee || '';
+                if (document.getElementById('order-flow')) document.getElementById('order-flow').value = draft.orderFlow || 'whatsapp';
                 if (draft.oh) {
                     window.operatingHoursData = draft.oh;
                     window.setOperatingHoursMode(draft.oh.mode || '24h');
@@ -2820,6 +2837,7 @@
             if (pixVal) data.px = pixVal;
             if (cardFeeVal) data.cf = parseFloat(cardFeeVal);
             if (paymentBadgeVal) data.pmb = paymentBadgeVal;
+            data.orderFlow = document.getElementById('order-flow')?.value || 'whatsapp';
             
             // Adicional: Carrossel de Banners Promocionais
             data.pb = (window.promotionalBanners || []).map(b => ({
@@ -3351,6 +3369,7 @@
                     if (data.lg) document.getElementById('store-logo').value = data.lg;
                     if (data.px) document.getElementById('pix-key').value = data.px;
                     if (data.cf) document.getElementById('card-fee').value = data.cf;
+                    if (document.getElementById('order-flow')) document.getElementById('order-flow').value = data.orderFlow || data.of || 'whatsapp';
                     if (data.pmb) document.getElementById('payment-badge-image').value = data.pmb;
                     if (data.sub) document.getElementById('store-subtitle').value = data.sub;
                     document.getElementById('hide-banner-bg').checked = data.hb || false;

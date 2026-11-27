@@ -6,6 +6,7 @@
     <title>Acompanhamento de Pedido em Tempo Real</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
     
     <script type="module">
@@ -163,6 +164,62 @@
                     <div class="text-right">
                         <span class="text-[10px] uppercase font-black tracking-wider text-slate-500 block">Total</span>
                         <span id="order-total-header" class="text-lg font-black font-mono text-emerald-400">R$ 0,00</span>
+                    </div>
+                </div>
+
+                <!-- BLOCO PIX QR CODE & COPIA E COLA (EXIBIDO PARA PEDIDOS PIX PENDENTES) -->
+                <div id="pix-payment-card" class="hidden rounded-2xl border border-emerald-500/35 bg-emerald-950/25 p-4 sm:p-5 space-y-4">
+                    <div id="pix-confirmed-banner" class="hidden flex items-center gap-3 p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+                        <i data-lucide="badge-check" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+                        <div class="text-xs">
+                            <p class="font-black uppercase tracking-wide">Pagamento PIX confirmado pela loja</p>
+                            <p class="text-emerald-200/80 text-[11px]">Acompanhe abaixo o andamento do seu pedido em tempo real.</p>
+                        </div>
+                    </div>
+
+                    <div id="pix-pending-box" class="space-y-4">
+                        <div class="space-y-1">
+                            <h3 class="font-black text-base text-white flex items-center gap-2">
+                                <i data-lucide="qr-code" class="w-5 h-5 text-emerald-400"></i>
+                                <span>Pague com Pix: <span id="pix-pay-amount" class="text-emerald-400 font-mono">R$ 0,00</span></span>
+                            </h3>
+                            <p class="text-xs text-slate-300 leading-relaxed">
+                                Abra o app do seu banco, escolha <strong>Pix</strong> e leia o QR Code ou cole o código. A loja confere o pagamento e esta página atualiza sozinha.
+                            </p>
+                        </div>
+
+                        <div class="flex justify-center py-1">
+                            <div id="pix-qrcode-box" class="bg-white p-3 rounded-2xl shadow-lg inline-flex items-center justify-center min-w-[196px] min-h-[196px]"></div>
+                        </div>
+
+                        <div class="space-y-2.5">
+                            <div>
+                                <span class="text-[11px] font-bold text-slate-400 block mb-1">Pix copia e cola</span>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="pix-brcode-input" readonly class="flex-1 min-w-0 px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-slate-200 outline-none select-all">
+                                    <button type="button" onclick="window.copyPixField('pix-brcode-input', this)" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black text-xs flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                        <span>Copiar código</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <span id="pix-key-owner-label" class="text-[11px] font-bold text-slate-400 block mb-1">Chave Pix</span>
+                                <div class="flex items-center gap-2">
+                                    <input type="text" id="pix-key-input" readonly class="flex-1 min-w-0 px-3 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-xs font-mono text-slate-200 outline-none select-all">
+                                    <button type="button" onclick="window.copyPixField('pix-key-input', this)" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 rounded-xl font-bold text-xs flex items-center gap-1.5 shrink-0 transition-all active:scale-95 cursor-pointer">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                        <span>Copiar chave</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="button" onclick="window.openStoreWhatsApp(true)" class="w-full py-2.5 bg-slate-900/90 hover:bg-slate-800 text-emerald-400 border border-emerald-500/30 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer">
+                                <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                <span>Já paguei? Enviar comprovante no WhatsApp (Opcional)</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -401,17 +458,19 @@
             const urlParams = new URLSearchParams(window.location.search);
             const storeSlug = urlParams.get('s') || urlParams.get('id') || urlParams.get('store');
             let orderQuery = urlParams.get('pedido') || urlParams.get('p') || urlParams.get('order') || urlParams.get('orderNumber') || urlParams.get('orderId');
+            let orderDocIdParam = urlParams.get('oid') || '';
 
             window.currentStoreSlug = storeSlug || '';
 
             // Se não veio na URL, tenta buscar o último pedido salvo no localStorage
-            if (!orderQuery) {
+            if (!orderQuery && !orderDocIdParam) {
                 try {
                     const saved = localStorage.getItem('last_active_order');
                     if (saved) {
                         const parsed = JSON.parse(saved);
-                        if (parsed && parsed.orderNumber) {
-                            orderQuery = parsed.orderNumber;
+                        if (parsed && (parsed.orderNumber || parsed.orderId)) {
+                            orderQuery = parsed.orderNumber || parsed.orderId;
+                            if (parsed.orderId) orderDocIdParam = parsed.orderId;
                             if (!window.currentStoreSlug && parsed.storeSlug) {
                                 window.currentStoreSlug = parsed.storeSlug;
                             }
@@ -435,8 +494,8 @@
                 await loadStoreInfo(window.currentStoreSlug);
             }
 
-            if (orderQuery) {
-                startOrderTracking(orderQuery.trim());
+            if (orderDocIdParam || orderQuery) {
+                startOrderTracking(orderQuery ? orderQuery.trim() : orderDocIdParam, orderDocIdParam);
             } else {
                 window.showSearchBox();
             }
@@ -473,22 +532,26 @@
                     if (avatarBox && window.storeData.logo) {
                         avatarBox.innerHTML = `<img src="${window.storeData.logo}" alt="Logo" class="w-full h-full object-cover">`;
                     }
+                    if (window.currentOrder) {
+                        renderOrderDetails(window.currentOrder);
+                    }
                 }
             } catch(e) {
                 console.warn("Aviso ao carregar dados da loja:", e);
             }
         }
 
-        async function startOrderTracking(orderQueryText) {
+        async function startOrderTracking(orderQueryText, explicitOrderDocId) {
             document.getElementById('search-order-box').classList.add('hidden');
             document.getElementById('not-found-state').classList.add('hidden');
             document.getElementById('order-main-container').classList.add('hidden');
             document.getElementById('loading-state').classList.remove('hidden');
 
-            const formattedNum = orderQueryText.startsWith('#') ? orderQueryText : ('#' + orderQueryText);
-            const plainNum = orderQueryText.replace('#', '').trim();
+            const rawQuery = String(orderQueryText || '').trim();
+            const formattedNum = rawQuery.startsWith('#') ? rawQuery : ('#' + rawQuery);
+            const plainNum = rawQuery.replace('#', '').trim();
 
-            const { collection, query, where, onSnapshot, getDocs } = window.firebaseUtils;
+            const { collection, query, where, onSnapshot, getDocs, doc, getDoc } = window.firebaseUtils;
 
             // Se já tínhamos um listener ativo, limpa
             if (window.unsubscribeListener) {
@@ -497,36 +560,57 @@
             }
 
             try {
-                // Tenta achar pelo orderNumber em "orders"
-                const ordersRef = collection(window.db, "orders");
-                const qNumWithHash = query(ordersRef, where("orderNumber", "==", formattedNum));
-                const qNumPlain = query(ordersRef, where("orderNumber", "==", plainNum));
-                const qNumPed = query(ordersRef, where("orderNumber", "==", "PED-" + plainNum));
+                let matchedDocId = explicitOrderDocId || '';
 
-                let matchingOrderSnap = null;
-
-                const [res1, res2, res3] = await Promise.all([
-                    getDocs(qNumWithHash),
-                    getDocs(qNumPlain),
-                    getDocs(qNumPed)
-                ]);
-
-                if (!res1.empty) matchingOrderSnap = res1.docs[0];
-                else if (!res2.empty) matchingOrderSnap = res2.docs[0];
-                else if (!res3.empty) matchingOrderSnap = res3.docs[0];
-
-                if (!matchingOrderSnap) {
-                    // Tenta achar por document ID direto
+                if (matchedDocId) {
+                    // Renderiza instantaneamente do snapshot da sessão se disponível enquanto sincroniza
                     try {
-                        const { doc, getDoc } = window.firebaseUtils;
-                        const docDirect = await getDoc(doc(window.db, "orders", plainNum));
-                        if (docDirect.exists()) {
-                            matchingOrderSnap = docDirect;
+                        const cachedSnap = sessionStorage.getItem('last_order_snapshot_' + matchedDocId);
+                        if (cachedSnap) {
+                            const parsedSnap = JSON.parse(cachedSnap);
+                            if (parsedSnap && parsedSnap.orderNumber) {
+                                window.currentOrder = parsedSnap;
+                                window.previousStatus = parsedSnap.status;
+                                renderOrderDetails(parsedSnap);
+                            }
                         }
-                    } catch(e){}
+                    } catch (e) {}
+                } else {
+                    // Tenta achar pelo orderNumber em "orders" filtrando pela loja se informada
+                    const ordersRef = collection(window.db, "orders");
+                    const qNumWithHash = query(ordersRef, where("orderNumber", "==", formattedNum));
+                    const qNumPlain = query(ordersRef, where("orderNumber", "==", plainNum));
+                    const qNumPed = query(ordersRef, where("orderNumber", "==", "PED-" + plainNum));
+
+                    const [res1, res2, res3] = await Promise.all([
+                        getDocs(qNumWithHash),
+                        getDocs(qNumPlain),
+                        getDocs(qNumPed)
+                    ]);
+
+                    const candidates = [];
+                    [res1, res2, res3].forEach(snap => {
+                        snap.forEach(d => candidates.push({ id: d.id, data: d.data() }));
+                    });
+
+                    if (candidates.length > 0) {
+                        const slugFiltered = window.currentStoreSlug
+                            ? candidates.filter(c => c.data && c.data.storeSlug === window.currentStoreSlug)
+                            : candidates;
+                        const pool = slugFiltered.length > 0 ? slugFiltered : candidates;
+                        pool.sort((a, b) => (b.data?.timestamp || 0) - (a.data?.timestamp || 0));
+                        matchedDocId = pool[0].id;
+                    }
+
+                    if (!matchedDocId) {
+                        try {
+                            const docDirect = await getDoc(doc(window.db, "orders", plainNum));
+                            if (docDirect.exists()) matchedDocId = docDirect.id;
+                        } catch(e){}
+                    }
                 }
 
-                if (!matchingOrderSnap) {
+                if (!matchedDocId) {
                     document.getElementById('loading-state').classList.add('hidden');
                     document.getElementById('not-found-desc').innerText = `Não localizamos nenhum pedido com o identificador "${orderQueryText}".`;
                     document.getElementById('not-found-state').classList.remove('hidden');
@@ -534,7 +618,6 @@
                     return;
                 }
 
-                const matchedDocId = matchingOrderSnap.id;
                 window.currentOrderId = matchedDocId;
 
                 // Salva no localStorage para consultas futuras
@@ -548,9 +631,13 @@
                 } catch(e){}
 
                 // Inicia o Listener em TEMPO REAL no documento
-                const { doc } = window.firebaseUtils;
+                let missingRetries = 0;
                 window.unsubscribeListener = onSnapshot(doc(window.db, "orders", matchedDocId), (docSnap) => {
                     if (!docSnap.exists()) {
+                        if (explicitOrderDocId && missingRetries < 4) {
+                            missingRetries++;
+                            return;
+                        }
                         document.getElementById('loading-state').classList.add('hidden');
                         document.getElementById('not-found-state').classList.remove('hidden');
                         return;
@@ -558,6 +645,10 @@
 
                     const order = { id: docSnap.id, ...docSnap.data() };
                     window.currentOrder = order;
+                    if (!window.currentStoreSlug && order.storeSlug) {
+                        window.currentStoreSlug = order.storeSlug;
+                        loadStoreInfo(order.storeSlug);
+                    }
 
                     // Som se o status avançou
                     if (window.previousStatus && window.previousStatus !== order.status) {
@@ -699,8 +790,203 @@
 
             document.getElementById('last-ping-time').innerText = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
+            // Renderiza bloco de pagamento PIX (QR Code + Copia e Cola) se aplicável
+            renderPixPaymentSection(order, status);
+
             if (window.lucide) lucide.createIcons();
         }
+
+        function normalizePixAscii(str, maxLen) {
+            return String(str || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/[^a-zA-Z0-9 ]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .toUpperCase()
+                .slice(0, maxLen);
+        }
+
+        function isValidBrazilianCpf(digits) {
+            if (!digits || digits.length !== 11 || /^(\d)\1{10}$/.test(digits)) return false;
+            let sum = 0;
+            for (let i = 0; i < 9; i++) sum += parseInt(digits[i], 10) * (10 - i);
+            let d1 = 11 - (sum % 11);
+            if (d1 >= 10) d1 = 0;
+            if (d1 !== parseInt(digits[9], 10)) return false;
+            sum = 0;
+            for (let i = 0; i < 10; i++) sum += parseInt(digits[i], 10) * (11 - i);
+            let d2 = 11 - (sum % 11);
+            if (d2 >= 10) d2 = 0;
+            return d2 === parseInt(digits[10], 10);
+        }
+
+        function normalizePixKeyForBrCode(rawKey) {
+            const k = String(rawKey || '').trim();
+            if (!k) return '';
+            if (k.includes('@')) return k.toLowerCase();
+            if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(k)) {
+                return k.toLowerCase();
+            }
+            if (k.startsWith('+')) {
+                return '+' + k.replace(/\D/g, '');
+            }
+            const digits = k.replace(/\D/g, '');
+            if (digits.length === 14) return digits; // CNPJ
+            if (k.includes('(') && (digits.length === 10 || digits.length === 11)) {
+                return '+55' + digits;
+            }
+            if ((digits.length === 12 || digits.length === 13) && digits.startsWith('55')) {
+                return '+' + digits;
+            }
+            if (digits.length === 11) {
+                if (k.includes('.') || isValidBrazilianCpf(digits)) return digits; // CPF
+                if (digits[2] === '9') return '+55' + digits; // Celular DDD + 9...
+                return digits;
+            }
+            if (digits.length === 10) {
+                return '+55' + digits;
+            }
+            return k;
+        }
+
+        function emvField(id, value) {
+            const str = String(value || '');
+            const len = String(str.length).padStart(2, '0');
+            return `${id}${len}${str}`;
+        }
+
+        function crc16Ccitt(payload) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < payload.length; i++) {
+                crc ^= (payload.charCodeAt(i) << 8);
+                for (let j = 0; j < 8; j++) {
+                    if ((crc & 0x8000) !== 0) {
+                        crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+                    } else {
+                        crc = (crc << 1) & 0xFFFF;
+                    }
+                }
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function generatePixBrCode(rawKey, amountNum, merchantName, merchantCity, txid) {
+            const key = normalizePixKeyForBrCode(rawKey);
+            if (!key) return '';
+            const amt = (typeof amountNum === 'number' && !isNaN(amountNum) && amountNum > 0) ? amountNum.toFixed(2) : '';
+            const name = normalizePixAscii(merchantName, 25) || 'LOJA';
+            const city = normalizePixAscii(merchantCity, 15) || 'BRASIL';
+            const cleanTxid = String(txid || '***').replace(/[^a-zA-Z0-9]/g, '').slice(0, 25) || '***';
+
+            const merchantAccount = emvField('00', 'br.gov.bcb.pix') + emvField('01', key);
+            const additionalData = emvField('05', cleanTxid);
+
+            let payload =
+                emvField('00', '01') +
+                emvField('26', merchantAccount) +
+                emvField('52', '0000') +
+                emvField('53', '986') +
+                (amt ? emvField('54', amt) : '') +
+                emvField('58', 'BR') +
+                emvField('59', name) +
+                emvField('60', city) +
+                emvField('62', additionalData) +
+                '6304';
+
+            return payload + crc16Ccitt(payload);
+        }
+
+        window._lastRenderedPixCode = '';
+        function renderPixPaymentSection(order, status) {
+            const card = document.getElementById('pix-payment-card');
+            const confirmedBanner = document.getElementById('pix-confirmed-banner');
+            const pendingBox = document.getElementById('pix-pending-box');
+            if (!card || !confirmedBanner || !pendingBox) return;
+
+            const payMethod = (order.paymentMethod || 'pix').toLowerCase();
+            const rawPixKey = (window.storeData?.px || window.storeData?.pixKey || order.pixKey || '').trim();
+
+            if (payMethod !== 'pix' || status === 'cancelled' || !rawPixKey) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            const isPaidOrAccepted = order.pixConfirmed === true || ['preparing', 'ready', 'completed'].includes(status);
+            card.classList.remove('hidden');
+
+            if (isPaidOrAccepted) {
+                confirmedBanner.classList.remove('hidden');
+                pendingBox.classList.add('hidden');
+                return;
+            }
+
+            confirmedBanner.classList.add('hidden');
+            pendingBox.classList.remove('hidden');
+
+            const totalVal = typeof order.total === 'number' ? order.total : parseFloat(String(order.total || '0').replace(',', '.'));
+            const amountEl = document.getElementById('pix-pay-amount');
+            if (amountEl) amountEl.innerText = formatCurrency(totalVal);
+
+            const storeName = window.storeData?.n || window.storeData?.name || order.storeName || 'Loja';
+            const ownerLbl = document.getElementById('pix-key-owner-label');
+            if (ownerLbl) ownerLbl.innerText = `Chave Pix (${storeName})`;
+
+            const keyInput = document.getElementById('pix-key-input');
+            if (keyInput) keyInput.value = rawPixKey;
+
+            const txid = 'PED' + String(order.orderNumber || '').replace(/[^a-zA-Z0-9]/g, '');
+            const brCode = generatePixBrCode(rawPixKey, totalVal, storeName, 'BRASIL', txid);
+            const codeInput = document.getElementById('pix-brcode-input');
+            if (codeInput) codeInput.value = brCode;
+
+            const qrBox = document.getElementById('pix-qrcode-box');
+            if (qrBox && brCode && window._lastRenderedPixCode !== brCode) {
+                window._lastRenderedPixCode = brCode;
+                qrBox.innerHTML = '';
+                if (typeof window.QRCode === 'function') {
+                    try {
+                        new window.QRCode(qrBox, {
+                            text: brCode,
+                            width: 180,
+                            height: 180,
+                            colorDark: '#0f172a',
+                            colorLight: '#ffffff',
+                            correctLevel: window.QRCode.CorrectLevel.M
+                        });
+                    } catch (e) {
+                        qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(brCode)}" alt="QR Code Pix" class="w-[180px] h-[180px]">`;
+                    }
+                } else {
+                    qrBox.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(brCode)}" alt="QR Code Pix" class="w-[180px] h-[180px]">`;
+                }
+            }
+        }
+
+        window.copyPixField = function(inputId, btn) {
+            const el = document.getElementById(inputId);
+            if (!el || !el.value) return;
+            const origHtml = btn.innerHTML;
+            const onSuccess = () => {
+                btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5"></i><span>Copiado!</span>`;
+                if (window.lucide) lucide.createIcons();
+                setTimeout(() => {
+                    btn.innerHTML = origHtml;
+                    if (window.lucide) lucide.createIcons();
+                }, 2200);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(el.value).then(onSuccess).catch(() => {
+                    el.select();
+                    document.execCommand('copy');
+                    onSuccess();
+                });
+            } else {
+                el.select();
+                document.execCommand('copy');
+                onSuccess();
+            }
+        };
 
         function updateStatusVisuals(status, isDelivery) {
             const heroBanner = document.getElementById('status-hero-banner');
@@ -720,7 +1006,8 @@
             const label3 = document.getElementById('step-label-3');
             const label4 = document.getElementById('step-label-4');
 
-            label3.innerText = isDelivery ? 'A Caminho' : 'Pronto Balcão';
+            label3.innerText = isDelivery ? 'A Caminho' : 'Pronto Retirar';
+            label4.innerText = isDelivery ? 'Entregue' : 'Retirado';
 
             // Reseta classes base
             [dot1, dot2, dot3, dot4].forEach(d => {
@@ -780,7 +1067,7 @@
                 heroBanner.className = "p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-slate-900 to-slate-900 border border-emerald-500/40 flex items-center gap-3.5 transition-all";
                 heroIconBox.className = "w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 font-bold shadow-lg";
                 heroIcon.setAttribute('data-lucide', 'check-circle-2');
-                heroTitle.innerText = "4. Pedido Entregue! ⭐";
+                heroTitle.innerText = isDelivery ? "4. Pedido Entregue! ⭐" : "4. Pedido Retirado! ⭐";
                 heroTitle.className = "font-black text-sm text-emerald-300 uppercase tracking-wide leading-tight";
                 heroDesc.innerText = "Seu pedido foi finalizado com sucesso! Muito obrigado pela preferência.";
                 progressBar.style.width = "100%";
@@ -806,10 +1093,13 @@
             if (window.lucide) lucide.createIcons();
         }
 
-        window.openStoreWhatsApp = function() {
+        window.openStoreWhatsApp = function(isReceipt) {
             let phone = (window.storeData?.w || window.storeData?.whatsapp || window.currentOrder?.storeWhatsapp || '').replace(/\D/g, '');
             const orderNum = window.currentOrder?.orderNumber || window.currentOrderNum || '';
-            const msg = `Olá! Gostaria de falar sobre o meu pedido *${orderNum}*.`;
+            const totalTxt = window.currentOrder ? formatCurrency(window.currentOrder.total) : '';
+            const msg = isReceipt
+                ? `Olá! Segue o comprovante do pagamento PIX do pedido *${orderNum}* (${totalTxt}):`
+                : `Olá! Gostaria de falar sobre o meu pedido *${orderNum}*${totalTxt ? ` (${totalTxt})` : ''}.`;
 
             if (phone) {
                 if (phone.length <= 11) phone = '55' + phone;

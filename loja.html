@@ -1874,6 +1874,7 @@
                     subtitle: data.sub || data.subtitle || '',
                     paymentBadgeImage: data.pmb || data.paymentBadgeImage || '',
                     pixKey: data.px || data.pixKey || '',
+                    orderFlow: data.orderFlow || data.of || 'whatsapp',
                     appLink: data.al || data.appLink || '',
                     tvUrl: data.tvUrl || data.tv_url || data.videoTv || '',
                     tvUrls: (function() {
@@ -2551,13 +2552,16 @@
             renderStore();
         }
 
-        function checkout() {
+        async function checkout() {
             const ohStatus = window.checkStoreOperatingStatus(storeData.oh);
             if (!ohStatus.isOpen) {
                 alert("Nossa loja está fechada no momento e não estamos aceitando pedidos agora.\n\nConsulte nossos horários de funcionamento.");
                 window.openOperatingHoursModal();
                 return;
             }
+            if (window._submittingStandardOrder) return;
+            window._submittingStandardOrder = true;
+            setTimeout(() => { window._submittingStandardOrder = false; }, 3500);
 
             // Validação de Estoque antes de fechar o pedido
             for (const item of cart) {
@@ -2687,60 +2691,87 @@
 
             const currentStoreId = urlParams.get('id') || urlParams.get('s') || window.currentStoreSlug || (storeData && storeData.slug) || (storeData.whatsapp || '').replace(/\D/g, '');
             const cleanOrderNum = orderNumStr.replace('#', '').trim();
-            const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanOrderNum)}&s=${encodeURIComponent(currentStoreId)}`;
+            const isDirectPanelFlow = storeData.orderFlow === 'panel';
+
+            let createdOrderId = '';
+            let orderRef = null;
+            if (window.db && window.firebaseUtils && window.firebaseUtils.doc && window.firebaseUtils.collection) {
+                orderRef = window.firebaseUtils.doc(window.firebaseUtils.collection(window.db, "orders"));
+                createdOrderId = orderRef.id;
+            }
+
+            const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanOrderNum)}&s=${encodeURIComponent(currentStoreId)}${createdOrderId ? `&oid=${encodeURIComponent(createdOrderId)}` : ''}`;
 
             // Link de rastreio em tempo real no WhatsApp
             message += `\n\n🛵 *Acompanhe seu pedido em tempo real:* \n${trackingUrl}`;
 
             // SALVAMENTO EM TEMPO REAL NO FIRESTORE (GESTOR DE PEDIDOS ESTILO IFOOD)
-            try {
-                if (window.db && window.firebaseUtils && window.firebaseUtils.addDoc && window.firebaseUtils.collection) {
-                    const orderDoc = {
-                        storeSlug: currentStoreId,
-                        storeWhatsapp: (storeData.whatsapp || '').replace(/\D/g, ''),
-                        storeName: storeData.name || '',
-                        orderNumber: orderNumStr,
-                        vendorCode: vendorCode || '',
-                        customerName: 'Cliente Online',
-                        customerPhone: '',
-                        customerAddress: selectedShippingZone ? selectedShippingZone.neighborhood : 'Retirada no Local / Balcão',
-                        shippingType: selectedShippingZone ? 'delivery' : 'pickup',
-                        shippingNeighborhood: selectedShippingZone ? selectedShippingZone.neighborhood : '',
-                        shippingPrice: shippingPrice,
-                        items: itemsList,
-                        subtotal: total,
-                        discountAmount: discountAmount,
-                        discountDesc: window.appliedGameDiscount ? (window.appliedGameDiscount.prizeName || 'Cupom') : '',
-                        cardFee: activeFee,
-                        total: finalTotal,
-                        formattedTotal: formatCurrency(finalTotal),
-                        paymentMethod: selectedPaymentMethod,
-                        cashChange: window.cashChangeValue || '',
-                        installments: selectedInstallment || 1,
-                        status: 'pending', // 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
-                        createdAt: new Date().toISOString(),
-                        timestamp: Date.now()
-                    };
+            const orderDoc = {
+                storeSlug: currentStoreId,
+                storeWhatsapp: (storeData.whatsapp || '').replace(/\D/g, ''),
+                storeName: storeData.name || '',
+                pixKey: storeData.pixKey || '',
+                orderFlow: storeData.orderFlow || 'whatsapp',
+                pixConfirmed: false,
+                orderNumber: orderNumStr,
+                vendorCode: vendorCode || '',
+                customerName: 'Cliente Online',
+                customerPhone: '',
+                customerAddress: selectedShippingZone ? selectedShippingZone.neighborhood : 'Retirada no Local / Balcão',
+                shippingType: selectedShippingZone ? 'delivery' : 'pickup',
+                shippingNeighborhood: selectedShippingZone ? selectedShippingZone.neighborhood : '',
+                shippingPrice: shippingPrice,
+                items: itemsList,
+                subtotal: total,
+                discountAmount: discountAmount,
+                discountDesc: window.appliedGameDiscount ? (window.appliedGameDiscount.prizeName || 'Cupom') : '',
+                cardFee: activeFee,
+                total: finalTotal,
+                formattedTotal: formatCurrency(finalTotal),
+                paymentMethod: selectedPaymentMethod,
+                cashChange: window.cashChangeValue || '',
+                installments: selectedInstallment || 1,
+                status: 'pending', // 'pending' | 'preparing' | 'ready' | 'completed' | 'cancelled'
+                createdAt: new Date().toISOString(),
+                timestamp: Date.now()
+            };
 
-                    window.firebaseUtils.addDoc(window.firebaseUtils.collection(window.db, "orders"), orderDoc).catch(e => console.warn("Erro ao salvar order global:", e));
+            let saveOrderPromise = Promise.resolve();
+            try {
+                if (window.db && window.firebaseUtils && orderRef && window.firebaseUtils.setDoc) {
+                    saveOrderPromise = window.firebaseUtils.setDoc(orderRef, orderDoc).catch(e => console.warn("Erro ao salvar order global:", e));
                     if (currentStoreId) {
-                        window.firebaseUtils.addDoc(window.firebaseUtils.collection(window.db, "stores", currentStoreId, "orders"), orderDoc).catch(e => console.warn("Erro ao salvar order na store:", e));
+                        const storeOrderRef = window.firebaseUtils.doc(window.db, "stores", currentStoreId, "orders", createdOrderId);
+                        window.firebaseUtils.setDoc(storeOrderRef, orderDoc).catch(e => console.warn("Erro ao salvar order na store:", e));
                     }
                 }
             } catch(e) {
                 console.warn("Erro ao enviar pedido para o Gestor em tempo real:", e);
             }
 
-            // Salva último pedido ativo no localStorage do cliente
+            // Salva último pedido ativo no localStorage + snapshot instantâneo na sessão
             try {
                 localStorage.setItem('last_active_order', JSON.stringify({
                     orderNumber: orderNumStr,
+                    orderId: createdOrderId,
                     storeSlug: currentStoreId,
                     total: finalTotal,
                     timestamp: Date.now()
                 }));
+                if (createdOrderId) {
+                    sessionStorage.setItem('last_order_snapshot_' + createdOrderId, JSON.stringify({ id: createdOrderId, ...orderDoc }));
+                }
             } catch(e){}
-            
+
+            if (isDirectPanelFlow) {
+                await Promise.race([saveOrderPromise, new Promise(r => setTimeout(r, 2500))]);
+                if (typeof window.clearCartAfterCheckout === 'function') {
+                    window.clearCartAfterCheckout();
+                }
+                window.location.href = trackingUrl;
+                return;
+            }
+
             let whatsapp = storeData.whatsapp.replace(/\D/g, '');
             if (whatsapp.length <= 11) whatsapp = '55' + whatsapp;
             window.openResilientWhatsApp(whatsapp, message);
@@ -7606,12 +7637,13 @@
             if (window.lucide) lucide.createIcons();
         };
 
-        window.submitCardapioOrder = function() {
+        window.submitCardapioOrder = async function() {
             const ohStatus = window.checkStoreOperatingStatus(storeData.oh);
             if (!ohStatus.isOpen) {
                 window.openOperatingHoursModal();
                 return;
             }
+            if (window._submittingCardapioOrder) return;
 
             const st = window.cardapioCheckoutState;
             const urlParams = new URLSearchParams(window.location.search);
@@ -7761,44 +7793,61 @@
 
             message += `\n\n*TOTAL: ${formatCurrency(finalTotal)}*`;
 
+            window._submittingCardapioOrder = true;
+            setTimeout(() => { window._submittingCardapioOrder = false; }, 3500);
+
             const currentStoreId = urlParams.get('id') || urlParams.get('s') || window.currentStoreSlug || (storeData && storeData.slug) || (storeData.whatsapp || '').replace(/\D/g, '');
             const cleanOrderNum = orderNumStr.replace('#', '').trim();
-            const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanOrderNum)}&s=${encodeURIComponent(currentStoreId)}`;
+            const isDirectPanelFlow = storeData.orderFlow === 'panel';
+
+            let createdOrderId = '';
+            let orderRef = null;
+            if (window.db && window.firebaseUtils && window.firebaseUtils.doc && window.firebaseUtils.collection) {
+                orderRef = window.firebaseUtils.doc(window.firebaseUtils.collection(window.db, "orders"));
+                createdOrderId = orderRef.id;
+            }
+
+            const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanOrderNum)}&s=${encodeURIComponent(currentStoreId)}${createdOrderId ? `&oid=${encodeURIComponent(createdOrderId)}` : ''}`;
             message += `\n\n🛵 *Acompanhe seu pedido:*\n${trackingUrl}`;
 
-            try {
-                if (window.db && window.firebaseUtils && window.firebaseUtils.addDoc && window.firebaseUtils.collection) {
-                    const orderDoc = {
-                        storeSlug: currentStoreId,
-                        storeWhatsapp: (storeData.whatsapp || '').replace(/\D/g, ''),
-                        storeName: storeData.name || '',
-                        orderNumber: orderNumStr,
-                        vendorCode: vendorCode || '',
-                        customerName: st.customerName.trim(),
-                        customerPhone: st.customerPhone.trim(),
-                        customerAddress: fullAddress + (st.reference ? ` (Ref: ${st.reference.trim()})` : ''),
-                        shippingType: isDelivery ? 'delivery' : 'pickup',
-                        shippingNeighborhood: isDelivery ? (selectedShippingZone ? selectedShippingZone.neighborhood : (st.neighborhood || '')) : '',
-                        shippingPrice: shippingPrice,
-                        items: itemsList,
-                        orderObservation: (st.orderNotes || '').trim(),
-                        subtotal: subtotal,
-                        discountAmount: discountAmount,
-                        discountDesc: window.appliedGameDiscount ? (window.appliedGameDiscount.prizeName || 'Cupom') : '',
-                        cardFee: activeFee,
-                        total: finalTotal,
-                        formattedTotal: formatCurrency(finalTotal),
-                        paymentMethod: selectedPaymentMethod,
-                        cashChange: window.cashChangeValue || '',
-                        installments: selectedInstallment || 1,
-                        status: 'pending',
-                        createdAt: new Date().toISOString(),
-                        timestamp: Date.now()
-                    };
+            const orderDoc = {
+                storeSlug: currentStoreId,
+                storeWhatsapp: (storeData.whatsapp || '').replace(/\D/g, ''),
+                storeName: storeData.name || '',
+                pixKey: storeData.pixKey || '',
+                orderFlow: storeData.orderFlow || 'whatsapp',
+                pixConfirmed: false,
+                orderNumber: orderNumStr,
+                vendorCode: vendorCode || '',
+                customerName: st.customerName.trim(),
+                customerPhone: st.customerPhone.trim(),
+                customerAddress: fullAddress + (st.reference ? ` (Ref: ${st.reference.trim()})` : ''),
+                shippingType: isDelivery ? 'delivery' : 'pickup',
+                shippingNeighborhood: isDelivery ? (selectedShippingZone ? selectedShippingZone.neighborhood : (st.neighborhood || '')) : '',
+                shippingPrice: shippingPrice,
+                items: itemsList,
+                orderObservation: (st.orderNotes || '').trim(),
+                subtotal: subtotal,
+                discountAmount: discountAmount,
+                discountDesc: window.appliedGameDiscount ? (window.appliedGameDiscount.prizeName || 'Cupom') : '',
+                cardFee: activeFee,
+                total: finalTotal,
+                formattedTotal: formatCurrency(finalTotal),
+                paymentMethod: selectedPaymentMethod,
+                cashChange: window.cashChangeValue || '',
+                installments: selectedInstallment || 1,
+                status: 'pending',
+                createdAt: new Date().toISOString(),
+                timestamp: Date.now()
+            };
 
-                    window.firebaseUtils.addDoc(window.firebaseUtils.collection(window.db, "orders"), orderDoc).catch(e => console.warn("Erro ao salvar order global:", e));
+            let saveOrderPromise = Promise.resolve();
+            try {
+                if (window.db && window.firebaseUtils && orderRef && window.firebaseUtils.setDoc) {
+                    saveOrderPromise = window.firebaseUtils.setDoc(orderRef, orderDoc).catch(e => console.warn("Erro ao salvar order global:", e));
                     if (currentStoreId) {
-                        window.firebaseUtils.addDoc(window.firebaseUtils.collection(window.db, "stores", currentStoreId, "orders"), orderDoc).catch(e => console.warn("Erro ao salvar order na store:", e));
+                        const storeOrderRef = window.firebaseUtils.doc(window.db, "stores", currentStoreId, "orders", createdOrderId);
+                        window.firebaseUtils.setDoc(storeOrderRef, orderDoc).catch(e => console.warn("Erro ao salvar order na store:", e));
                     }
                 }
             } catch (e) {
@@ -7808,11 +7857,22 @@
             try {
                 localStorage.setItem('last_active_order', JSON.stringify({
                     orderNumber: orderNumStr,
+                    orderId: createdOrderId,
                     storeSlug: currentStoreId,
                     total: finalTotal,
                     timestamp: Date.now()
                 }));
+                if (createdOrderId) {
+                    sessionStorage.setItem('last_order_snapshot_' + createdOrderId, JSON.stringify({ id: createdOrderId, ...orderDoc }));
+                }
             } catch (e) {}
+
+            if (isDirectPanelFlow) {
+                await Promise.race([saveOrderPromise, new Promise(r => setTimeout(r, 2500))]);
+                window.clearCartAfterCheckout();
+                window.location.href = trackingUrl;
+                return;
+            }
 
             let whatsapp = (storeData.whatsapp || '').replace(/\D/g, '');
             if (whatsapp.length <= 11 && whatsapp.length > 0) whatsapp = '55' + whatsapp;

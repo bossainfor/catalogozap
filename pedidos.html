@@ -1551,9 +1551,18 @@
                         </div>
 
                         <!-- Financeiro e Pagamento -->
-                        <div class="flex items-center justify-between pt-2">
-                            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${payBadgeClass}">${payLabel}</span>
-                            <div class="text-right">
+                        <div class="flex items-center justify-between gap-2 pt-2">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${payBadgeClass}">${payLabel}</span>
+                                ${(!order.paymentMethod || order.paymentMethod === 'pix') ? (order.pixConfirmed ? `
+                                    <span class="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">PIX Pago ✓</span>
+                                ` : (status !== 'cancelled' && status !== 'completed' ? `
+                                    <button onclick="window.confirmOrderPix('${order.id}')" class="px-2 py-0.5 rounded-md text-[10px] font-black bg-emerald-600 hover:bg-emerald-500 text-white transition-all cursor-pointer active:scale-95" title="Marcar PIX como confirmado na tela do cliente">
+                                        Confirmar PIX
+                                    </button>
+                                ` : '')) : ''}
+                            </div>
+                            <div class="text-right shrink-0">
                                 <span class="text-[10px] text-slate-400 uppercase font-black block">Total</span>
                                 <span class="font-mono text-sm font-black text-emerald-400">${formatCurrency(order.total)}</span>
                             </div>
@@ -1985,6 +1994,24 @@
             } catch(e) {
                 console.error("Erro ao atualizar status:", e);
                 alert("Erro ao atualizar status do pedido.");
+            }
+        };
+
+        window.confirmOrderPix = async function(orderId) {
+            try {
+                const { doc, updateDoc } = window.firebaseUtils;
+                await updateDoc(doc(window.db, "orders", orderId), {
+                    pixConfirmed: true,
+                    pixConfirmedAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                });
+                const order = window.orders.find(o => o.id === orderId);
+                if (order) order.pixConfirmed = true;
+                if (window.currentMainTab === 'kanban') window.renderKanbanBoard();
+                if (window.currentMainTab === 'history') window.renderHistoryList();
+            } catch(e) {
+                console.error("Erro ao confirmar PIX:", e);
+                alert("Erro ao confirmar pagamento PIX.");
             }
         };
 

@@ -1,0 +1,173 @@
+// Service Worker Multi-Lojas PWA & Web Push - AcheAqui Digital / CatálogoZap
+const STATIC_CACHE = 'acheaqui-pwa-static-v2';
+
+// Apenas recursos estáticos imutáveis de infraestrutura (NUNCA dados comerciais, preços, pedidos ou auth)
+const IMMUTABLE_CDN_ORIGINS = [
+    'https://fonts.googleapis.com',
+    'https://fonts.gstatic.com',
+    'https://unpkg.com',
+    'https://cdn.tailwindcss.com'
+];
+
+self.addEventListener('install', (event) => {
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(
+        caches.keys().then((cacheNames) => {
+            return Promise.all(
+                cacheNames
+                    .filter((name) => name !== STATIC_CACHE && name !== 'catalogozap-sw-v1')
+                    .map((name) => caches.delete(name))
+            );
+        }).then(() => {
+            // Remove também o cache legado se existir
+            return caches.delete('catalogozap-sw-v1').catch(() => {});
+        }).then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('message', (event) => {
+    if (event.data && event.data.type === 'SKIP_WAITING') {
+        self.skipWaiting();
+    }
+});
+
+// Estratégia de Fetch segura para sistema multiloja:
+// - NUNCA intercepta nem armazena em cache Firestore, Firebase Auth, /api/*, painéis internos ou pedidos.
+// - Páginas de loja (/loja.html) sempre usam Rede Primeiro (Network-Only/Network-First sem servir preços obsoletos de outra loja).
+// - Fontes/bibliotecas estáticas imutáveis usam cache seguro para acelerar o carregamento.
+self.addEventListener('fetch', (event) => {
+    const req = event.request;
+    if (req.method !== 'GET') return;
+
+    let url;
+    try {
+        url = new URL(req.url);
+    } catch (e) {
+        return;
+    }
+
+    // Nunca interceptar chamadas ao Firestore, Firebase, Auth ou APIs dinâmicas
+    if (
+        url.hostname.includes('firestore.googleapis.com') ||
+        url.hostname.includes('googleapis.com') && !url.hostname.includes('fonts.googleapis.com') ||
+        url.hostname.includes('firebase') ||
+        url.hostname.includes('identitytoolkit') ||
+        url.hostname.includes('securetoken') ||
+        url.pathname.startsWith('/api/')
+    ) {
+        return;
+    }
+
+    // Nunca fazer cache de HTML de lojas ou painéis administrativos para evitar preços desatualizados ou vazamento entre lojas
+    if (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname === '/') {
+        event.respondWith(
+            fetch(req).catch(() => {
+                return new Response(
+                    '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sem Conexão</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#0f172a;color:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:24px;text-align:center}.card{max-width:360px;background:#1e293b;padding:28px;border-radius:20px;border:1px solid #334155}button{margin-top:16px;padding:12px 24px;border:none;border-radius:12px;background:#f97316;color:#fff;font-weight:800;cursor:pointer;font-size:14px}</style></head><body><div class="card"><h2>Você está sem internet</h2><p style="color:#94a3b8;font-size:14px;line-height:1.5">Conecte-se à internet para visualizar produtos, estoques e preços atualizados da loja.</p><button onclick="location.reload()">Tentar Novamente</button></div></body></html>',
+                    {
+                        status: 503,
+                        headers: { 'Content-Type': 'text/html; charset=utf-8' }
+                    }
+                );
+            })
+        );
+        return;
+    }
+
+    // Cache seguro apenas para fontes e bibliotecas estáticas externas
+    const isImmutableStatic = IMMUTABLE_CDN_ORIGINS.some((origin) => req.url.startsWith(origin));
+    if (isImmutableStatic) {
+        event.respondWith(
+            caches.open(STATIC_CACHE).then((cache) => {
+                return cache.match(req).then((cachedResponse) => {
+                    const networkFetch = fetch(req).then((networkResponse) => {
+                        if (networkResponse && networkResponse.ok) {
+                            cache.put(req, networkResponse.clone()).catch(() => {});
+                        }
+                        return networkResponse;
+                    }).catch(() => cachedResponse);
+
+                    return cachedResponse || networkFetch;
+                });
+            })
+        );
+    }
+});
+
+// Manipulador de notificações Push (preservado integralmente)
+self.addEventListener('push', (event) => {
+    let data = {
+        title: 'Nova Promoção Exclusiva! 🔥',
+        body: 'Confira as novidades imperdíveis no nosso catálogo!',
+        icon: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&q=80&w=200',
+        imageUrl: '',
+        coupon: '',
+        url: '/'
+    };
+
+    if (event.data) {
+        try {
+            const parsed = event.data.json();
+            data = { ...data, ...parsed };
+        } catch (e) {
+            data.body = event.data.text();
+        }
+    }
+
+    const bannerImg = data.image || data.imageUrl || undefined;
+
+    const options = {
+        body: data.body || data.message || '',
+        icon: data.icon || 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&q=80&w=200',
+        badge: data.icon || 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&q=80&w=200',
+        image: bannerImg,
+        vibrate: [200, 100, 200, 100, 200],
+        data: {
+            url: data.url || '/',
+            promo: data
+        },
+        actions: [
+            { action: 'open', title: 'Ver Oferta 👀' },
+            { action: 'close', title: 'Fechar ❌' }
+        ]
+    };
+
+    event.waitUntil(
+        self.registration.showNotification(data.title, options)
+    );
+});
+
+// Clique na notificação (preservado integralmente)
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    if (event.action === 'close') return;
+
+    const notifData = event.notification.data || {};
+    const targetUrl = notifData.url || '/';
+
+    event.waitUntil(
+        clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+            for (let i = 0; i < clientList.length; i++) {
+                const client = clientList[i];
+                if ('focus' in client) {
+                    client.focus();
+                    client.postMessage({
+                        type: 'PROMO_CLICKED',
+                        promo: notifData.promo || {
+                            title: event.notification.title,
+                            message: event.notification.body,
+                            imageUrl: event.notification.image
+                        }
+                    });
+                    return;
+                }
+            }
+            if (clients.openWindow) {
+                return clients.openWindow(targetUrl);
+            }
+        })
+    );
+});

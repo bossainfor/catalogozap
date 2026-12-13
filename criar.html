@@ -35,20 +35,25 @@
         window.firebaseUtils = { doc, setDoc, getDoc, deleteDoc, ref, uploadBytesResumable, getDownloadURL, deleteObject };
 
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-outfit { font-family: 'Outfit', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
         .video-container { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; }
-        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 1.5rem; }
-        .collapsible-content { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); max-height: 0; overflow: hidden; opacity: 0; }
+        .video-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border-radius: 1rem; }
+        .collapsible-content { transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1); max-height: 0; overflow: hidden; opacity: 0; }
         .collapsible-content.open { max-height: 3000px; opacity: 1; padding-top: 1.5rem; padding-bottom: 2.5rem; }
-        /* Prevenção de seleção acidental e brilho de toque */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
         button, a, .cursor-pointer { 
             -webkit-tap-highlight-color: transparent; 
             user-select: none; 
             touch-action: manipulation;
         }
-        .active-scale:active { transform: scale(0.95); transition: transform 0.1s; }
+        .active-scale:active:not(:disabled) { transform: scale(0.985); transition: transform 0.1s; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-900">
@@ -89,169 +94,206 @@
             </div>
         </div>
     </div>
-    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-10 px-4">
-        <div class="max-w-4xl mx-auto h-20 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-2 flex-shrink-0">
-                <a href="index.html">
-                    <img src="https://i.postimg.cc/8cgHJgH8/catalogo.png" alt="CatálogoZap" class="h-14 w-auto animate-pulse" referrerpolicy="no-referrer">
+    <header class="bg-[#070c14] border-b border-slate-800/90 sticky top-0 z-30">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 shrink-0">
+                <a href="index.html" class="flex items-center shrink-0">
+                    <img src="https://i.postimg.cc/8cgHJgH8/catalogo.png" alt="CatálogoZap" class="h-9 sm:h-10 w-auto object-contain select-none" referrerpolicy="no-referrer">
+                </a>
+                <span class="hidden sm:inline-block h-5 w-px bg-slate-800"></span>
+                <a href="index.html" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white transition-colors whitespace-nowrap shrink-0" title="Voltar para o Login">
+                    <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                    <span>Início</span>
                 </a>
             </div>
-            <div class="flex gap-2 items-center flex-wrap sm:flex-nowrap">
-                <!-- Sempre visível: Voltar para Home -->
-                <a href="index.html" class="bg-slate-800 border border-slate-700 text-slate-300 hover:text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase italic tracking-widest hover:bg-slate-700 flex items-center gap-2 transition-all active:scale-95" title="Voltar para a Home">
-                    <i data-lucide="home" class="w-4 h-4"></i> <span class="hidden sm:inline">Início</span>
-                </a>
 
+            <div class="flex items-center gap-2 min-w-0">
                 <!-- Visível apenas quando logado / em edição -->
-                <div id="logged-actions" class="hidden gap-2">
-                    <button id="header-save-btn" onclick="window.generateStore()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase italic tracking-widest flex items-center gap-2 shadow-lg transition-all active:scale-95" title="Salvar e Atualizar Catálogo">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i> <span id="header-btn-text">Atualizar</span>
+                <div id="logged-actions" class="hidden items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-1">
+                    <button id="btn-copy-store-link" type="button" onclick="window.copyTopStoreLink(this)" class="h-9 px-3 sm:px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-slate-100 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer active-scale" title="Copiar link da sua loja">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                        <span>Copiar Link</span>
                     </button>
-                    <a id="btn-view-store" href="#" target="_blank" class="bg-emerald-600 text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase italic tracking-widest hover:bg-emerald-700 flex items-center gap-2 shadow-lg transition-all active:scale-95">
-                        <i data-lucide="external-link" class="w-4 h-4"></i> <span>Ver Loja</span>
+
+                    <a id="btn-view-store" href="#" target="_blank" class="h-9 px-3 sm:px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-slate-100 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all" title="Abrir sua loja em nova aba">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5 text-slate-300 shrink-0"></i>
+                        <span>Ver Loja</span>
                     </a>
-                    <a id="btn-open-orders" href="#" target="_blank" class="bg-orange-600 hover:bg-orange-700 text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase italic tracking-widest flex items-center gap-2 shadow-lg transition-all active:scale-95" title="Abrir Gestor de Pedidos em Tempo Real (Estilo iFood)">
-                        <i data-lucide="bell-ring" class="w-4 h-4"></i> <span>Gestor de Pedidos</span>
+
+                    <a id="btn-open-orders" href="#" target="_blank" class="h-9 px-3 sm:px-3.5 rounded-lg bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-slate-100 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all" title="Abrir Gestor de Pedidos em Tempo Real">
+                        <i data-lucide="bell-ring" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                        <span class="hidden md:inline">Gestor de Pedidos</span>
+                        <span class="md:hidden">Pedidos</span>
                     </a>
-                    <button onclick="window.sairPainel()" class="bg-red-600 border border-red-700 text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase italic tracking-widest hover:bg-red-700 flex items-center gap-2 shadow-lg transition-all active:scale-95">
-                        <i data-lucide="log-out" class="w-4 h-4"></i> <span>Sair</span>
+
+                    <button id="header-save-btn" type="button" onclick="window.generateStore()" class="h-9 px-3.5 sm:px-4 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm transition-all cursor-pointer active-scale" title="Salvar e Atualizar Catálogo">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span id="header-btn-text">Atualizar</span>
+                    </button>
+
+                    <button type="button" onclick="window.sairPainel()" class="h-9 px-2.5 sm:px-3 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-500/10 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer" title="Sair do painel">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span class="hidden sm:inline">Sair</span>
                     </button>
                 </div>
 
-                <div id="last-store-container" class="hidden">
-                    <button onclick="window.editLastStore()" class="bg-blue-600 text-white px-3 sm:px-4 py-2 rounded-xl text-[10px] sm:text-xs font-black uppercase italic tracking-widest hover:bg-blue-700 flex items-center gap-2 shadow-lg transition-all active:scale-95">
-                        <i data-lucide="history" class="w-4 h-4"></i> <span>Voltar a Editar</span>
+                <div id="last-store-container" class="hidden items-center gap-2">
+                    <a href="index.html" class="sm:hidden h-9 px-3 rounded-lg bg-white/[0.08] border border-white/15 text-slate-200 text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0">
+                        <i data-lucide="home" class="w-3.5 h-3.5"></i>
+                        <span>Início</span>
+                    </a>
+                    <button type="button" onclick="window.editLastStore()" class="h-9 px-3.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer active-scale">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                        <span>Voltar a Editar</span>
                     </button>
                 </div>
             </div>
         </div>
     </header>
 
-    <main class="max-w-4xl mx-auto px-4 py-8 pb-32">
-        <!-- CENTRAL DE TUTORIAIS E VÍDEO-AULAS -->
-        <div class="bg-slate-900 text-white rounded-3xl p-5 sm:p-6 mb-6 shadow-xl border border-slate-800 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-3.5 w-full md:w-auto">
-                <div class="w-12 h-12 rounded-2xl bg-orange-500/20 text-orange-400 border border-orange-500/30 flex items-center justify-center shrink-0">
-                    <i data-lucide="clapperboard" class="w-6 h-6"></i>
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-28 space-y-5">
+        <!-- BARRA RÁPIDA DE LINK DA LOJA (VISÍVEL QUANDO LOGADO) -->
+        <div id="top-store-link-bar" class="hidden bg-white rounded-2xl border border-slate-200/90 px-4 sm:px-5 py-3.5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/70 flex items-center justify-center shrink-0">
+                    <i data-lucide="link" class="w-4 h-4"></i>
                 </div>
-                <div>
-                    <h3 class="text-sm sm:text-base font-black uppercase italic tracking-tight text-white flex items-center gap-2">
-                        Central de Tutoriais e Vídeo-Aulas
-                    </h3>
-                    <p class="text-[11px] text-slate-400 font-medium">Assista ao tutorial oficial para aprender a usar a plataforma e cadastrar seus produtos</p>
+                <div class="min-w-0">
+                    <p class="text-[11px] font-semibold text-slate-500 leading-none mb-1">Link público da sua loja</p>
+                    <p id="top-public-link-url" class="text-xs font-mono text-slate-800 truncate select-all"></p>
                 </div>
             </div>
-            
-            <div class="flex items-center gap-2.5 w-full md:w-auto">
-                <a href="https://youtu.be/GMamtESYc_w" target="_blank" class="w-full sm:w-auto flex items-center justify-center gap-2.5 px-5 py-3.5 bg-gradient-to-r from-orange-600 to-amber-600 hover:from-orange-500 hover:to-amber-500 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all group shadow-lg shadow-orange-600/25 active:scale-95">
-                    <i data-lucide="play" class="w-4 h-4 fill-current text-white group-hover:scale-110 transition-transform"></i>
-                    <span class="whitespace-nowrap font-black">Passo a Passo para Usar a Plataforma</span>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="window.copyTopStoreLink(this)" class="h-9 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all cursor-pointer active-scale">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    <span>Copiar Link</span>
+                </button>
+                <a id="top-bar-view-store" href="#" target="_blank" class="h-9 px-3.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 transition-all">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                    <span>Abrir</span>
                 </a>
             </div>
         </div>
 
-        <div class="bg-white rounded-3xl shadow-xl border border-slate-100 overflow-hidden">
-            <div class="bg-orange-500 p-6 sm:p-8 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h2 id="card-header-title" class="text-2xl sm:text-3xl font-black italic uppercase tracking-tighter mb-1">Crie sua vitrine hoje</h2>
-                    <p id="card-header-sub" class="text-orange-100 font-medium text-xs sm:text-sm">Preencha os dados e gere seu link instantâneo.</p>
+        <!-- CENTRAL DE TUTORIAIS E VÍDEO-AULAS -->
+        <div class="bg-white rounded-2xl px-5 py-4 border border-slate-200/90 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 border border-orange-200/70 flex items-center justify-center shrink-0">
+                    <i data-lucide="clapperboard" class="w-5 h-5"></i>
                 </div>
-                <button id="top-action-btn" onclick="window.generateStore()" class="w-full sm:w-auto px-6 py-4 bg-slate-900 text-white rounded-2xl font-black uppercase italic tracking-wider text-xs sm:text-sm hover:bg-slate-800 transition-all flex items-center justify-center gap-2.5 shadow-xl active-scale flex-shrink-0 touch-manipulation">
-                    <i id="top-btn-icon" data-lucide="smartphone" class="w-5 h-5"></i>
+                <div class="min-w-0">
+                    <h3 class="text-sm font-semibold font-outfit text-slate-900">Central de tutoriais e vídeo-aulas</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Aprenda passo a passo a configurar a loja e cadastrar produtos.</p>
+                </div>
+            </div>
+            <a href="https://youtu.be/GMamtESYc_w" target="_blank" class="w-full sm:w-auto h-10 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 transition-all active-scale">
+                <i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i>
+                <span>Assistir tutorial</span>
+            </a>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/90 overflow-hidden">
+            <div class="bg-white border-b border-slate-200 px-6 sm:px-8 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 id="card-header-title" class="text-xl sm:text-2xl font-bold font-outfit text-slate-900 tracking-tight">Crie sua vitrine hoje</h1>
+                    <p id="card-header-sub" class="text-slate-500 text-xs sm:text-sm mt-1">Preencha os dados da sua loja e publique seu catálogo.</p>
+                </div>
+                <button id="top-action-btn" onclick="window.generateStore()" class="w-full sm:w-auto h-11 px-5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 shadow-sm active-scale shrink-0 whitespace-nowrap cursor-pointer touch-manipulation">
+                    <i id="top-btn-icon" data-lucide="smartphone" class="w-4 h-4"></i>
                     <span id="top-btn-text">Gerar Minha Página</span>
                 </button>
             </div>
 
-            <div class="p-8 space-y-10">
-                <!-- SEÇÃO DE CRIAÇÃO -->
+            <div class="p-6 sm:p-8 space-y-10">
+                <!-- SEÇÃO DE CRIAÇÃO / DADOS PRINCIPAIS -->
                 <section class="space-y-6">
-                    <div class="flex items-center gap-4 mb-6">
-                        <div class="bg-orange-100 text-orange-600 w-12 h-12 rounded-2xl flex items-center justify-center shadow-sm">
-                            <i data-lucide="plus-circle" class="w-6 h-6"></i>
+                    <div class="flex items-center gap-3.5 pb-4 border-b border-slate-100">
+                        <div class="bg-orange-50 text-orange-600 border border-orange-200/70 w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+                            <i id="section-cadastro-icon" data-lucide="store" class="w-5 h-5"></i>
                         </div>
-                        <div class="space-y-0.5">
-                            <h3 class="text-slate-900 font-black uppercase italic tracking-tighter text-2xl">Novo Cadastro</h3>
-                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Crie sua loja em menos de 1 minuto</p>
+                        <div>
+                            <h2 id="section-cadastro-title" class="text-slate-900 font-bold font-outfit text-lg tracking-tight">Dados da loja</h2>
+                            <p id="section-cadastro-sub" class="text-xs text-slate-500">Informações básicas, contato e redes sociais</p>
                         </div>
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Seu Nome (Responsável)</label>
-                            <input type="text" id="owner-name" oninput="window.saveDraft()" placeholder="Ex: João Silva" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Seu nome (responsável)</label>
+                            <input type="text" id="owner-name" oninput="window.saveDraft()" placeholder="Ex: João Silva" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">WhatsApp (DDD + Número)</label>
-                            <input type="text" id="whatsapp" oninput="window.saveDraft(); window.checkWhatsApp(this.value)" placeholder="Ex: 85999999999" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
-                            <div id="whatsapp-match-msg" class="hidden mt-2 p-4 bg-orange-50 rounded-[1.5rem] border border-orange-100">
-                                <p class="text-[10px] font-black text-orange-600 uppercase tracking-widest flex items-center gap-2">
-                                    <i data-lucide="info" class="w-3.5 h-3.5"></i> Este número já possui uma loja! 
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">WhatsApp (DDD + número)</label>
+                            <input type="text" id="whatsapp" oninput="window.saveDraft(); window.checkWhatsApp(this.value)" placeholder="Ex: 85999999999" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900 font-mono">
+                            <div id="whatsapp-match-msg" class="hidden mt-2 p-3.5 bg-orange-50 rounded-xl border border-orange-200">
+                                <p class="text-xs font-semibold text-orange-800 flex items-center gap-1.5">
+                                    <i data-lucide="info" class="w-3.5 h-3.5 shrink-0"></i> Este número já possui uma loja cadastrada.
                                 </p>
-                                <p class="text-[8px] text-orange-500 mt-1 font-medium italic">Use o botão "Acessar Meu Painel" na página inicial para fazer login no seu painel.</p>
+                                <p class="text-[11px] text-orange-700 mt-0.5">Faça login na tela inicial para acessar o painel existente.</p>
                             </div>
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest text-orange-600 flex items-center gap-1">
-                                <i data-lucide="store" class="w-4 h-4"></i> Nome da Loja
+                        <div class="space-y-1.5">
+                            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                <i data-lucide="store" class="w-3.5 h-3.5 text-orange-600"></i> Nome da loja
                             </label>
-                            <input type="text" id="store-name" oninput="window.saveDraft()" placeholder="Ex: Hamburgueria do Jhow" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                            <input type="text" id="store-name" oninput="window.saveDraft()" placeholder="Ex: Hamburgueria do Jhow" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest text-blue-600 flex items-center gap-1">
-                                <i data-lucide="type" class="w-4 h-4"></i> Subtítulo da Loja (Opcional)
+                        <div class="space-y-1.5">
+                            <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                <i data-lucide="type" class="w-3.5 h-3.5 text-slate-400"></i> Subtítulo da loja (opcional)
                             </label>
-                            <input type="text" id="store-subtitle" oninput="window.saveDraft()" placeholder="Ex: LOJA ON LINE 24 HORAS" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-slate-200 focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                            <input type="text" id="store-subtitle" oninput="window.saveDraft()" placeholder="Ex: Loja online 24 horas" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2 md:col-span-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Crie uma Senha (Mín. 4 dígitos)</label>
-                            <input type="password" id="password" oninput="window.saveDraft()" placeholder="Senha para editar depois" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                        <div class="space-y-1.5 md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700">Senha de acesso (mínimo 4 dígitos)</label>
+                            <input type="password" id="password" oninput="window.saveDraft()" placeholder="Senha para editar sua loja" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2 md:col-span-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Endereço da Loja</label>
-                            <input type="text" id="address" oninput="window.saveDraft()" placeholder="Ex: Rua das Flores, 123 - São Paulo" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                        <div class="space-y-1.5 md:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-700">Endereço da loja</label>
+                            <input type="text" id="address" oninput="window.saveDraft()" placeholder="Ex: Rua das Flores, 123 - Centro" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Website ou Link de Loja (Opcional)</label>
-                            <input type="url" id="website" oninput="window.saveDraft()" placeholder="Ex: https://www.seusite.com.br" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Website ou link externo (opcional)</label>
+                            <input type="url" id="website" oninput="window.saveDraft()" placeholder="Ex: https://www.seusite.com.br" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Instagram (Opcional)</label>
-                            <input type="text" id="instagram" oninput="window.saveDraft()" placeholder="Ex: @minhaloja" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Instagram (opcional)</label>
+                            <input type="text" id="instagram" oninput="window.saveDraft()" placeholder="Ex: @minhaloja" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Facebook (Opcional)</label>
-                            <input type="text" id="facebook" oninput="window.saveDraft()" placeholder="Ex: facebook.com/minhaloja" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Facebook (opcional)</label>
+                            <input type="text" id="facebook" oninput="window.saveDraft()" placeholder="Ex: facebook.com/minhaloja" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/10 outline-none transition-all text-sm font-medium text-slate-900">
                         </div>
                     </div>
                 </section>
 
-                <section class="space-y-6">
-                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 p-4 bg-orange-50 border border-orange-100 rounded-2xl">
-                        <div class="flex items-center gap-3 w-full sm:w-auto">
-                            <div class="p-2.5 bg-orange-500 text-white rounded-xl shadow-sm shrink-0">
+                <section class="space-y-6 border-t border-slate-100 pt-8">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-10 h-10 bg-orange-50 text-orange-600 border border-orange-200/70 rounded-xl flex items-center justify-center shrink-0">
                                 <i data-lucide="palette" class="w-5 h-5"></i>
                             </div>
                             <div>
-                                <h3 class="text-xs sm:text-sm font-black uppercase italic text-slate-800 tracking-tight">Personalização e Imagens</h3>
-                                <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Ajuste suas cores, logo, fotos e salve quando quiser</p>
+                                <h3 class="text-base sm:text-lg font-bold font-outfit text-slate-900">Personalização e identidade</h3>
+                                <p class="text-xs text-slate-500">Cores, logomarca, pagamentos e aparência</p>
                             </div>
                         </div>
-                        <button onclick="window.generateStore()" class="w-full sm:w-auto px-5 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black uppercase italic tracking-wider flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 flex-shrink-0">
-                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                            <span>Salvar / Atualizar</span>
+                        <button type="button" onclick="window.generateStore()" class="w-full sm:w-auto h-10 px-4 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-all active-scale shrink-0 whitespace-nowrap cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                            <span>Salvar alterações</span>
                         </button>
                     </div>
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                        <div class="space-y-2">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <div class="space-y-1.5">
                             <div class="flex items-center justify-between">
-                                <label class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1">
-                                    <i data-lucide="tag" class="w-3.5 h-3.5 text-orange-500"></i> Nicho
+                                <label class="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                    <i data-lucide="tag" class="w-3.5 h-3.5 text-orange-600"></i> Nicho
                                 </label>
-                                <span id="niche-locked-badge" class="hidden text-[10px] font-black uppercase text-amber-700 bg-amber-100 px-2 py-0.5 rounded-md flex items-center gap-1">
+                                <span id="niche-locked-badge" class="hidden text-[11px] font-semibold text-amber-700 flex items-center gap-1">
                                     <i data-lucide="lock" class="w-3 h-3"></i> Fixo
                                 </span>
                             </div>
-                            <select id="niche" onchange="window.saveDraft(); window.renderProducts()" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold text-sm">
+                            <select id="niche" onchange="window.saveDraft(); window.renderProducts()" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all font-medium text-sm text-slate-900">
                                 <option value="loja">Loja Geral</option>
                                 <option value="cardapio">Cardápio Digital / Restaurante / Delivery</option>
                                 <option value="salao">Salão de Beleza</option>
@@ -262,173 +304,167 @@
                                 <option value="portfolio">Portfólio / Catálogo Pleno</option>
                                 <option value="afiliados">Afiliados / Promoções</option>
                             </select>
-                            <p id="niche-locked-help" class="hidden text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 font-semibold flex items-center gap-1.5 mt-1">
+                            <p id="niche-locked-help" class="hidden text-[11px] text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 font-medium flex items-center gap-1.5 mt-1">
                                 <i data-lucide="lock" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
-                                <span>Nicho fixo. Para alterar o segmento da loja, entre em contato com o suporte ou administrador.</span>
+                                <span>Nicho fixo. Para alterar o segmento da loja, entre em contato com o suporte.</span>
                             </p>
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Formato das Fotos</label>
-                            <select id="image-format" onchange="window.saveDraft()" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Formato das fotos</label>
+                            <select id="image-format" onchange="window.saveDraft()" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all font-medium text-sm text-slate-900">
                                 <option value="vertical">Vertical (9:16)</option>
                                 <option value="quadrado">Quadrado (1:1)</option>
                             </select>
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Cor Principal</label>
-                            <input type="color" id="primary-color" oninput="window.saveDraft()" value="#f97316" class="w-full h-14 rounded-2xl cursor-pointer">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Cor principal</label>
+                            <input type="color" id="primary-color" oninput="window.saveDraft()" value="#f97316" class="w-full h-[46px] p-1 bg-white border border-slate-200 rounded-xl cursor-pointer">
                         </div>
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Cor do Banner</label>
-                            <input type="color" id="secondary-color" oninput="window.saveDraft()" value="#0f172a" class="w-full h-14 rounded-2xl cursor-pointer">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Cor do banner</label>
+                            <input type="color" id="secondary-color" oninput="window.saveDraft()" value="#0f172a" class="w-full h-[46px] p-1 bg-white border border-slate-200 rounded-xl cursor-pointer">
                         </div>
                     </div>
-                    <div class="space-y-4">
-                        <div class="space-y-2">
-                            <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Logomarca (Opcional)</label>
-                            <div class="flex flex-col gap-3">
-                                <div class="flex items-center gap-4">
-                                    <div class="w-20 h-20 bg-slate-100 rounded-full overflow-hidden border-2 border-slate-200 flex items-center justify-center flex-shrink-0 shadow-inner">
-                                        <img id="logo-preview" src="" class="w-full h-full object-cover hidden" referrerpolicy="no-referrer" onerror="this.classList.add('hidden'); document.getElementById('logo-icon').classList.remove('hidden')">
-                                        <i id="logo-icon" data-lucide="image" class="text-slate-300 w-6 h-6"></i>
-                                    </div>
+                    <div class="space-y-6">
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-semibold text-slate-700">Logomarca (opcional)</label>
+                            <div class="flex items-center gap-4">
+                                <div class="w-16 h-16 bg-slate-50 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center shrink-0">
+                                    <img id="logo-preview" src="" class="w-full h-full object-cover hidden" referrerpolicy="no-referrer" onerror="this.classList.add('hidden'); document.getElementById('logo-icon').classList.remove('hidden')">
+                                    <i id="logo-icon" data-lucide="image" class="text-slate-300 w-5 h-5"></i>
+                                </div>
                                 <div class="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
-                                    <input type="text" id="store-logo" oninput="window.updateLogoPreview(this.value); window.saveDraft()" placeholder="Link da Logomarca" class="flex-1 min-w-0 px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold text-sm">
-                                    <div class="flex gap-2 w-full sm:w-auto">
-                                        <button type="button" style="display:none!important;" onclick="window.open('https://postimages.org/', 'postimages_upload_window')" class="hidden flex-1 bg-blue-600 text-white px-5 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-blue-700 transition-all flex items-center justify-center gap-2 active-scale shadow-lg shadow-blue-100" title="Hospedar Foto">
-                                            <i data-lucide="camera" class="w-5 h-5"></i>
+                                    <input type="text" id="store-logo" oninput="window.updateLogoPreview(this.value); window.saveDraft()" placeholder="Link da logomarca" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium text-slate-900">
+                                    <div class="flex gap-2 w-full sm:w-auto shrink-0">
+                                        <button type="button" style="display:none!important;" onclick="window.open('https://postimages.org/', 'postimages_upload_window')" class="hidden" title="Hospedar Foto">
+                                            <i data-lucide="camera" class="w-4 h-4"></i>
                                             <span>Foto</span>
                                         </button>
-                                        <label class="flex-1 bg-orange-600 text-white px-5 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-orange-700 transition-all flex items-center justify-center gap-2 active-scale shadow-lg shadow-orange-100 cursor-pointer" title="Upload de Foto (ImgBB)">
-                                            <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-                                            <span id="upload-lbl-logo">Upload Imagem</span>
+                                        <label class="flex-1 sm:flex-initial h-[46px] px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 active-scale cursor-pointer whitespace-nowrap" title="Upload de Foto (ImgBB)">
+                                            <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0"></i>
+                                            <span id="upload-lbl-logo">Enviar imagem</span>
                                             <input type="file" accept="image/*" class="hidden" onchange="window.uploadToImgBB(event, 'logo')">
                                         </label>
-                                        <button type="button" onclick="document.getElementById('store-logo').value=''; window.updateLogoPreview(''); window.saveDraft()" class="bg-red-100 text-red-600 px-5 py-4 rounded-2xl hover:bg-red-200 transition-all flex items-center justify-center flex-shrink-0 active-scale" title="Remover Logo">
-                                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                                        <button type="button" onclick="document.getElementById('store-logo').value=''; window.updateLogoPreview(''); window.saveDraft()" class="h-[46px] w-[46px] bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 rounded-xl transition-all flex items-center justify-center shrink-0 active-scale cursor-pointer" title="Remover logo">
+                                            <i data-lucide="trash-2" class="w-4 h-4"></i>
                                         </button>
                                     </div>
-                                </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="space-y-4">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Chave PIX (Para pedidos)</label>
-                                    <input type="text" id="pix-key" oninput="window.saveDraft()" placeholder="E-mail, Celular ou CPF" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold shadow-sm">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-semibold text-slate-700">Chave PIX (para pedidos)</label>
+                                    <input type="text" id="pix-key" oninput="window.saveDraft()" placeholder="E-mail, celular, CPF ou aleatória" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium text-slate-900">
                                 </div>
-                                <div class="space-y-2">
-                                    <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Acréscimo Cartão de Crédito % (A partir de 4x)</label>
-                                    <input type="number" id="card-fee" oninput="window.saveDraft()" min="0" max="100" step="0.1" placeholder="Ex: 5 para somar 5% no cartão" class="w-full px-5 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold shadow-sm">
+                                <div class="space-y-1.5">
+                                    <label class="block text-xs font-semibold text-slate-700">Acréscimo no cartão % (a partir de 4x)</label>
+                                    <input type="number" id="card-fee" oninput="window.saveDraft()" min="0" max="100" step="0.1" placeholder="Ex: 5 para somar 5% no cartão" class="w-full px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium text-slate-900 font-mono">
                                 </div>
                             </div>
-                            <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200/60 flex flex-col sm:flex-row items-center justify-between gap-4">
+                            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div class="space-y-0.5">
-                                    <h4 class="text-xs font-black uppercase text-slate-700">Parcelamento Inteligente no Cartão</h4>
-                                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wide">De 1x a 3x é SEM JUROS! A partir de 4x, calcula os juros automaticamente (Porcentagem configurada + 1.5% ao mês).</p>
+                                    <h4 class="text-xs font-semibold text-slate-800">Parcelamento inteligente no cartão</h4>
+                                    <p class="text-[11px] text-slate-500 leading-relaxed">De 1x a 3x sem juros. A partir de 4x calcula automaticamente a taxa configurada + 1,5% ao mês.</p>
                                 </div>
-                                <div class="flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200/80 shadow-xs shrink-0">
-                                    <span class="text-[9px] font-black tracking-wider text-slate-800 font-mono">VISA</span>
-                                    <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                                    <span class="text-[9px] font-black tracking-wider text-amber-600 font-mono">MASTER</span>
-                                    <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                                    <span class="text-[9px] font-black tracking-wider text-blue-600 font-mono">ELO</span>
-                                    <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                                    <span class="text-[9px] font-black tracking-wider text-emerald-600 font-mono">PIX</span>
+                                <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 font-mono shrink-0">
+                                    <span>VISA</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>MASTER</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span>ELO</span>
+                                    <span aria-hidden="true">·</span>
+                                    <span class="text-emerald-700">PIX</span>
                                 </div>
                             </div>
 
                             <!-- MODO DE RECEBIMENTO DE PEDIDOS (WHATSAPP VS PAINEL DIRETO) -->
-                            <div class="p-4 sm:p-5 bg-emerald-50/70 rounded-2xl border border-emerald-200/80 space-y-2.5">
+                            <div class="p-4 sm:p-5 bg-emerald-50/60 rounded-xl border border-emerald-200/80 space-y-2.5">
                                 <div class="flex items-center gap-2">
                                     <i data-lucide="send" class="w-4 h-4 text-emerald-600 shrink-0"></i>
-                                    <label for="order-flow" class="text-xs font-black uppercase tracking-wider text-emerald-900">Como você quer receber os pedidos?</label>
+                                    <label for="order-flow" class="text-xs font-semibold text-emerald-950">Como você quer receber os pedidos?</label>
                                 </div>
-                                <select id="order-flow" onchange="window.saveDraft()" class="w-full px-4 py-3.5 rounded-xl bg-white border-2 border-emerald-200 focus:border-emerald-500 outline-none transition-all font-bold text-xs sm:text-sm text-slate-800 shadow-xs cursor-pointer">
+                                <select id="order-flow" onchange="window.saveDraft()" class="w-full px-4 py-3 rounded-xl bg-white border border-emerald-200 focus:border-emerald-600 outline-none transition-all font-medium text-xs sm:text-sm text-slate-800 cursor-pointer">
                                     <option value="whatsapp">WhatsApp + Painel (Padrão: abre WhatsApp e salva no Painel)</option>
                                     <option value="panel">Direto no Painel + Tela PIX/Rastreio (Não abre WhatsApp automático)</option>
                                 </select>
-                                <p class="text-[10px] text-emerald-800/85 font-semibold leading-relaxed">
-                                    No modo <strong>Direto no Painel</strong>, o cliente vai direto para a tela do pedido com <strong>QR Code PIX Copia e Cola</strong> e acompanhamento ao vivo (com botão opcional do WhatsApp lá embaixo), e o pedido toca alerta no seu <strong>Gestor de Pedidos</strong>.
+                                <p class="text-[11px] text-emerald-900/80 leading-relaxed">
+                                    No modo <strong>Direto no Painel</strong>, o cliente vai direto para a tela do pedido com <strong>QR Code PIX Copia e Cola</strong> e acompanhamento ao vivo (com botão opcional do WhatsApp), e o pedido toca alerta no seu <strong>Gestor de Pedidos</strong>.
                                 </p>
                             </div>
 
                             <!-- Link da Imagem com as Bandeiras de Cartões & Pix -->
-                            <div class="space-y-2 border-t border-slate-200/65 pt-4">
-                                <label class="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-1.5 leading-none">
-                                    <i data-lucide="credit-card" class="w-4 h-4 text-orange-500"></i> Imagem com Bandeiras de Cartões & Pix (PNG do Rodapé, Opcional)
+                            <div class="space-y-1.5 border-t border-slate-100 pt-5">
+                                <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                                    <i data-lucide="credit-card" class="w-3.5 h-3.5 text-orange-600"></i> Imagem de bandeiras de pagamento (opcional)
                                 </label>
-                                <div class="flex flex-col gap-3">
-                                    <div class="flex items-center gap-4">
-                                        <div class="w-20 h-10 bg-slate-100 rounded-lg overflow-hidden border-2 border-slate-200 flex items-center justify-center flex-shrink-0 shadow-inner">
-                                            <img id="payment-badge-preview" src="" class="w-full h-full object-contain hidden" referrerpolicy="no-referrer" onerror="this.classList.add('hidden'); document.getElementById('payment-badge-icon').classList.remove('hidden')">
-                                            <i id="payment-badge-icon" data-lucide="image" class="text-slate-300 w-5 h-5"></i>
-                                        </div>
-                                        <div class="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
-                                            <input type="text" id="payment-badge-image" oninput="window.updatePaymentBadgePreview(this.value); window.saveDraft()" placeholder="Link de imagem PNG com as bandeiras" class="flex-1 min-w-0 px-4 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold text-sm shadow-sm">
-                                            <div class="flex gap-2 w-full sm:w-auto">
-                                                <button type="button" style="display:none!important;" onclick="window.open('https://postimages.org/', 'postimages_upload_window')" class="hidden flex-1 bg-blue-600 text-white px-4 sm:px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-blue-700 transition-all flex items-center justify-center gap-2 active-scale shadow-lg shadow-blue-100" title="Hospedar Foto">
-                                                    <i data-lucide="camera" class="w-4 h-4"></i>
-                                                    <span>Foto</span>
-                                                </button>
-                                                <label class="flex-1 bg-orange-600 text-white px-4 sm:px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-orange-700 transition-all flex items-center justify-center gap-2 active-scale shadow-lg shadow-orange-100 cursor-pointer" title="Upload de Foto (ImgBB)">
-                                                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                                                    <span id="upload-lbl-payment_badge">Upload Imagem</span>
-                                                    <input type="file" accept="image/*" class="hidden" onchange="window.uploadToImgBB(event, 'payment_badge')">
-                                                </label>
-                                                <button type="button" onclick="document.getElementById('payment-badge-image').value=''; window.updatePaymentBadgePreview(''); window.saveDraft()" class="bg-red-100 text-red-600 px-4 py-4 rounded-2xl hover:bg-red-200 transition-all flex items-center justify-center flex-shrink-0 active-scale" title="Remover imagem">
-                                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                                </button>
-                                            </div>
+                                <div class="flex items-center gap-4">
+                                    <div class="w-16 h-10 bg-slate-50 rounded-lg overflow-hidden border border-slate-200 flex items-center justify-center shrink-0">
+                                        <img id="payment-badge-preview" src="" class="w-full h-full object-contain hidden" referrerpolicy="no-referrer" onerror="this.classList.add('hidden'); document.getElementById('payment-badge-icon').classList.remove('hidden')">
+                                        <i id="payment-badge-icon" data-lucide="image" class="text-slate-300 w-4 h-4"></i>
+                                    </div>
+                                    <div class="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
+                                        <input type="text" id="payment-badge-image" oninput="window.updatePaymentBadgePreview(this.value); window.saveDraft()" placeholder="Link de imagem PNG com as bandeiras" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium text-slate-900">
+                                        <div class="flex gap-2 w-full sm:w-auto shrink-0">
+                                            <button type="button" style="display:none!important;" onclick="window.open('https://postimages.org/', 'postimages_upload_window')" class="hidden" title="Hospedar Foto">
+                                                <i data-lucide="camera" class="w-4 h-4"></i>
+                                                <span>Foto</span>
+                                            </button>
+                                            <label class="flex-1 sm:flex-initial h-[46px] px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 active-scale cursor-pointer whitespace-nowrap" title="Upload de Foto (ImgBB)">
+                                                <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0"></i>
+                                                <span id="upload-lbl-payment_badge">Enviar imagem</span>
+                                                <input type="file" accept="image/*" class="hidden" onchange="window.uploadToImgBB(event, 'payment_badge')">
+                                            </label>
+                                            <button type="button" onclick="document.getElementById('payment-badge-image').value=''; window.updatePaymentBadgePreview(''); window.saveDraft()" class="h-[46px] w-[46px] bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 rounded-xl transition-all flex items-center justify-center shrink-0 active-scale cursor-pointer" title="Remover imagem">
+                                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                            </button>
                                         </div>
                                     </div>
-                                    <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider ml-1">Utilize para exibir as formas de pagamento centralizadas e de forma responsiva no meio da loja.</p>
                                 </div>
                             </div>
                         </div>
                     </div>
-                    <div class="space-y-2">
-                        <label class="text-xs font-bold text-slate-500 uppercase tracking-widest">Imagem de Banner (Opcional)</label>
+                    <div class="space-y-1.5">
+                        <label class="block text-xs font-semibold text-slate-700">Imagem de banner de fundo (opcional)</label>
                         <div class="flex flex-col gap-3">
                             <div class="flex items-center gap-4">
-                                <div class="w-20 h-12 bg-slate-100 rounded-xl overflow-hidden border-2 border-slate-200 flex items-center justify-center flex-shrink-0">
+                                <div class="w-16 h-11 bg-slate-50 rounded-xl overflow-hidden border border-slate-200 flex items-center justify-center shrink-0">
                                     <img id="banner-preview" src="" class="w-full h-full object-cover hidden" referrerpolicy="no-referrer" onerror="this.classList.add('hidden'); document.getElementById('banner-icon').classList.remove('hidden')">
-                                    <i id="banner-icon" data-lucide="image" class="text-slate-300 w-5 h-5"></i>
+                                    <i id="banner-icon" data-lucide="image" class="text-slate-300 w-4 h-4"></i>
                                 </div>
                                 <div class="flex-1 flex flex-col sm:flex-row gap-2 min-w-0">
-                                    <input type="text" id="banner-image" oninput="window.updateBannerPreview(this.value); window.saveDraft()" placeholder="Link ou use o botão" class="flex-1 min-w-0 px-4 py-4 rounded-2xl bg-slate-50 border-2 border-transparent focus:border-orange-500 focus:bg-white outline-none transition-all font-bold text-sm">
-                                    <div class="flex gap-2 w-full sm:w-auto">
-                                        <button type="button" style="display:none!important;" onclick="window.open('https://postimages.org/', 'postimages_upload_window')" class="hidden flex-1 bg-blue-600 text-white px-4 sm:px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-blue-700 transition-all flex items-center justify-center gap-2 active-scale shadow-lg shadow-blue-100" title="Hospedar Foto">
+                                    <input type="text" id="banner-image" oninput="window.updateBannerPreview(this.value); window.saveDraft()" placeholder="Link do banner ou envie uma foto" class="flex-1 min-w-0 px-4 py-3 rounded-xl bg-slate-50/70 hover:bg-slate-50 focus:bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium text-slate-900">
+                                    <div class="flex gap-2 w-full sm:w-auto shrink-0">
+                                        <button type="button" style="display:none!important;" onclick="window.open('https://postimages.org/', 'postimages_upload_window')" class="hidden" title="Hospedar Foto">
                                             <i data-lucide="camera" class="w-4 h-4"></i>
                                             <span>Foto</span>
                                         </button>
-                                        <label class="flex-1 bg-orange-600 text-white px-4 sm:px-6 py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-orange-700 transition-all flex items-center justify-center gap-2 active-scale shadow-lg shadow-orange-100 cursor-pointer" title="Upload de Foto (ImgBB)">
-                                            <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                                            <span id="upload-lbl-banner">Upload Imagem</span>
+                                        <label class="flex-1 sm:flex-initial h-[46px] px-4 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 active-scale cursor-pointer whitespace-nowrap" title="Upload de Foto (ImgBB)">
+                                            <i data-lucide="upload-cloud" class="w-4 h-4 shrink-0"></i>
+                                            <span id="upload-lbl-banner">Enviar imagem</span>
                                             <input type="file" accept="image/*" class="hidden" onchange="window.uploadToImgBB(event, 'banner')">
                                         </label>
-                                        <button type="button" onclick="document.getElementById('banner-image').value=''; window.updateBannerPreview(''); window.saveDraft()" class="bg-red-100 text-red-600 px-4 py-4 rounded-2xl hover:bg-red-200 transition-all flex items-center justify-center flex-shrink-0 active-scale" title="Remover imagem">
+                                        <button type="button" onclick="document.getElementById('banner-image').value=''; window.updateBannerPreview(''); window.saveDraft()" class="h-[46px] w-[46px] bg-white hover:bg-red-50 text-slate-500 hover:text-red-600 border border-slate-200 hover:border-red-200 rounded-xl transition-all flex items-center justify-center shrink-0 active-scale cursor-pointer" title="Remover imagem">
                                             <i data-lucide="trash-2" class="w-4 h-4"></i>
                                         </button>
                                     </div>
                                 </div>
                             </div>
-                            <!-- SWITCH NOVO PARA OCULTAR IMAGEM DE FUNDO DO TOPO -->
-                            <div class="flex items-center justify-between p-4 bg-slate-50/50 rounded-2xl border border-slate-100 hover:border-orange-200 transition-all mt-1">
+                            <div class="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl border border-slate-200/80 mt-1">
                                 <div class="flex items-center gap-3">
-                                    <div class="p-2 bg-orange-50 text-orange-600 rounded-xl">
+                                    <div class="w-8 h-8 bg-white border border-slate-200 text-slate-600 rounded-lg flex items-center justify-center shrink-0">
                                         <i data-lucide="eye-off" class="w-4 h-4"></i>
                                     </div>
-                                    <div class="text-left">
-                                        <h4 class="text-xs font-black uppercase text-slate-700 tracking-tight leading-tight">Ocultar Fundo do Topo</h4>
-                                        <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider leading-normal">Desativa o banner gigante por trás da logomarca para um visual mais limpo</p>
+                                    <div>
+                                        <h4 class="text-xs font-semibold text-slate-800">Ocultar fundo do topo</h4>
+                                        <p class="text-[11px] text-slate-500">Desativa o banner atrás da logo para um visual mais limpo</p>
                                     </div>
                                 </div>
-                                <label class="relative inline-flex items-center cursor-pointer select-none">
+                                <label class="relative inline-flex items-center cursor-pointer select-none shrink-0">
                                     <input type="checkbox" id="hide-banner-bg" onchange="window.saveDraft()" class="sr-only peer">
-                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-500"></div>
+                                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
                                 </label>
                             </div>
                         </div>
@@ -436,78 +472,78 @@
                 </section>
 
                 <!-- SEÇÃO HORÁRIO DE FUNCIONAMENTO & RECEBIMENTO DE PEDIDOS -->
-                <section class="space-y-6 border-t border-slate-200/60 pt-6">
-                    <div class="flex items-center justify-between gap-3 mb-2">
-                        <div class="space-y-0.5 min-w-0">
-                            <h3 class="font-black uppercase italic tracking-widest text-sm text-orange-600 flex items-center gap-1.5">
-                                <i data-lucide="clock" class="w-4 h-4"></i> HORÁRIO DE FUNCIONAMENTO & RECEBIMENTO DE PEDIDOS
+                <section class="space-y-5 border-t border-slate-100 pt-8">
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h3 class="font-bold font-outfit text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                                <i data-lucide="clock" class="w-4 h-4 text-orange-600 shrink-0"></i> Horário de funcionamento
                             </h3>
-                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">DEFINA QUANDO SEU CATÁLOGO ACEITA PEDIDOS E QUANDO DEVE FICAR OCULTO O BOTÃO DE FAZER PEDIDO</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Defina quando seu catálogo aceita pedidos automaticamente</p>
                         </div>
-                        <button type="button" onclick="window.toggleOperatingHoursCollapse()" id="oh-collapse-btn" class="bg-orange-50 hover:bg-orange-100 text-orange-700 px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shrink-0 border border-orange-200/80 active-scale shadow-sm cursor-pointer select-none">
+                        <button type="button" onclick="window.toggleOperatingHoursCollapse()" id="oh-collapse-btn" class="bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 border border-slate-200 active-scale cursor-pointer select-none whitespace-nowrap">
                             <i data-lucide="chevron-up" id="oh-collapse-icon" class="w-4 h-4"></i>
-                            <span id="oh-collapse-text">RECOLHER</span>
+                            <span id="oh-collapse-text">Recolher</span>
                         </button>
                     </div>
 
-                    <div id="oh-card-body" class="bg-slate-50 p-5 sm:p-6 rounded-[2rem] border border-slate-200/80 space-y-4">
+                    <div id="oh-card-body" class="bg-slate-50/70 p-5 sm:p-6 rounded-2xl border border-slate-200/80 space-y-4">
                         <div class="space-y-2">
-                            <label class="text-[10px] font-black text-slate-600 uppercase tracking-widest block">SELECIONE O MODO DE FUNCIONAMENTO</label>
+                            <label class="text-xs font-semibold text-slate-700 block">Modo de funcionamento</label>
                             <input type="hidden" id="oh-mode" value="24h">
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <button type="button" id="oh-btn-24h" onclick="window.setOperatingHoursMode('24h')" class="p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm uppercase tracking-wider active-scale cursor-pointer bg-orange-500 text-white border-orange-500 shadow-md">
-                                    <i data-lucide="clock" class="w-5 h-5 shrink-0"></i>
-                                    <span>ABERTO 24 HORAS</span>
+                                <button type="button" id="oh-btn-24h" onclick="window.setOperatingHoursMode('24h')" class="p-3.5 rounded-xl border transition-all flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm active-scale cursor-pointer bg-orange-600 text-white border-orange-600 shadow-xs">
+                                    <i data-lucide="clock" class="w-4 h-4 shrink-0"></i>
+                                    <span>Aberto 24 horas</span>
                                 </button>
-                                <button type="button" id="oh-btn-schedule" onclick="window.setOperatingHoursMode('schedule')" class="p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm uppercase tracking-wider active-scale cursor-pointer bg-white text-slate-700 border-slate-200/80 hover:border-orange-300">
-                                    <i data-lucide="calendar" class="w-5 h-5 shrink-0"></i>
-                                    <span>HORÁRIO PERSONALIZADO</span>
+                                <button type="button" id="oh-btn-schedule" onclick="window.setOperatingHoursMode('schedule')" class="p-3.5 rounded-xl border transition-all flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm active-scale cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-orange-300">
+                                    <i data-lucide="calendar" class="w-4 h-4 shrink-0"></i>
+                                    <span>Horário personalizado</span>
                                 </button>
                             </div>
                         </div>
 
                         <div id="oh-shortcut-container" class="hidden pt-1 flex flex-col sm:flex-row gap-2">
-                            <button type="button" onclick="window.applyStandardHours(false)" class="flex-1 py-3 px-3.5 bg-orange-100 hover:bg-orange-200 text-orange-800 rounded-2xl font-black uppercase text-[10px] tracking-wider transition-all border border-orange-200 flex items-center justify-center gap-1.5 active-scale shadow-sm cursor-pointer">
-                                <i data-lucide="zap" class="w-3.5 h-3.5"></i> REPLICAR SEG A SÁB (08:00 ÀS 22:00)
+                            <button type="button" onclick="window.applyStandardHours(false)" class="flex-1 py-2.5 px-3.5 bg-white hover:bg-slate-50 text-slate-800 rounded-xl font-semibold text-xs transition-all border border-slate-200 flex items-center justify-center gap-1.5 active-scale cursor-pointer">
+                                <i data-lucide="zap" class="w-3.5 h-3.5 text-orange-600"></i> Seg a Sáb (08:00 às 22:00)
                             </button>
-                            <button type="button" onclick="window.applyStandardHours(true)" class="flex-1 py-3 px-3.5 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl font-black uppercase text-[10px] tracking-wider transition-all border border-orange-600 flex items-center justify-center gap-1.5 active-scale shadow-sm cursor-pointer">
-                                <i data-lucide="coffee" class="w-3.5 h-3.5"></i> REPLICAR COM ALMOÇO (08-12h e 14-18h)
+                            <button type="button" onclick="window.applyStandardHours(true)" class="flex-1 py-2.5 px-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition-all flex items-center justify-center gap-1.5 active-scale cursor-pointer">
+                                <i data-lucide="coffee" class="w-3.5 h-3.5"></i> Com intervalo de almoço (08-12h / 14-18h)
                             </button>
                         </div>
 
                         <div id="oh-schedule-details" class="hidden space-y-3 pt-2">
-                            <p class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">MARQUE OS DIAS DE FUNCIONAMENTO E OS HORÁRIOS DE ABERTURA E FECHAMENTO:</p>
+                            <p class="text-xs text-slate-500 font-medium">Marque os dias ativos e os horários de abertura e fechamento:</p>
                             <div id="oh-days-container" class="space-y-2.5">
                                 <!-- Dias renderizados via JS -->
                             </div>
                         </div>
 
-                        <div class="pt-3 border-t border-slate-200/60 flex justify-end">
-                            <button type="button" onclick="window.toggleOperatingHoursCollapse()" class="px-5 py-3 bg-orange-500 hover:bg-orange-600 text-white rounded-2xl font-black uppercase text-xs tracking-wider transition-all flex items-center gap-1.5 active-scale shadow-md cursor-pointer">
-                                <i data-lucide="check-circle" class="w-4 h-4"></i>
-                                <span>CONCLUIR E RECOLHER</span>
+                        <div class="pt-3 border-t border-slate-200/70 flex justify-end">
+                            <button type="button" onclick="window.toggleOperatingHoursCollapse()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition-all flex items-center gap-1.5 active-scale cursor-pointer">
+                                <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                <span>Concluir</span>
                             </button>
                         </div>
                     </div>
                 </section>
 
                 <!-- NOVO CARROSSEL DE BANNERS PROMOCIONAIS -->
-                <section class="space-y-6 border-t border-slate-200/60 pt-6">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
-                        <div class="space-y-0.5 min-w-0">
-                            <h3 class="font-black uppercase italic tracking-widest text-sm text-blue-600 flex items-center gap-1.5">
-                                <i data-lucide="layout-grid" class="w-4 h-4"></i> Carrossel de Banners Promocionais
+                <section class="space-y-5 border-t border-slate-100 pt-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h3 class="font-bold font-outfit text-base sm:text-lg text-slate-900 flex items-center gap-2">
+                                <i data-lucide="layout-grid" class="w-4 h-4 text-orange-600 shrink-0"></i> Banners promocionais (carrossel)
                             </h3>
-                            <p class="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Crie slides rotativos no topo com links de ofertas (Ex: 1920x800 do Canva)</p>
+                            <p class="text-xs text-slate-500 mt-0.5">Slides rotativos no topo da loja com link de oferta</p>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="window.togglePromoBannersCollapse()" id="promo-collapse-btn" class="bg-blue-50 hover:bg-blue-100 text-blue-700 px-3.5 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-1.5 shrink-0 border border-blue-200/80 active-scale shadow-sm cursor-pointer select-none">
+                            <button type="button" onclick="window.togglePromoBannersCollapse()" id="promo-collapse-btn" class="bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 border border-slate-200 active-scale cursor-pointer select-none whitespace-nowrap">
                                 <i data-lucide="chevron-up" id="promo-collapse-icon" class="w-4 h-4"></i>
-                                <span id="promo-collapse-text">RECOLHER</span>
+                                <span id="promo-collapse-text">Recolher</span>
                             </button>
-                            <button type="button" onclick="window.addPromoBanner()" class="bg-blue-600 text-white px-4 py-2.5 rounded-2xl text-xs font-black uppercase italic tracking-widest hover:bg-blue-700 active-scale shadow-lg shadow-blue-100 flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
+                            <button type="button" onclick="window.addPromoBanner()" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-semibold active-scale flex items-center gap-1.5 shrink-0 whitespace-nowrap cursor-pointer">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
-                                <span>Adicionar Slide</span>
+                                <span>Adicionar slide</span>
                             </button>
                         </div>
                     </div>
@@ -516,51 +552,54 @@
                     </div>
                 </section>
 
-                <section class="space-y-6">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
-                        <h3 class="font-black uppercase italic tracking-widest text-sm text-orange-600">Itens do Catálogo</h3>
+                <section class="space-y-5 border-t border-slate-100 pt-8">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold font-outfit text-lg text-slate-900">Itens do catálogo</h3>
+                            <p class="text-xs text-slate-500">Adicione, importe ou edite seus produtos</p>
+                        </div>
                         <div class="flex items-center gap-2 flex-wrap">
-                            <button type="button" onclick="window.openImportModal()" class="bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest hover:bg-slate-900 active-scale shadow-md flex items-center gap-1.5 cursor-pointer">
+                            <button type="button" onclick="window.openImportModal()" class="h-10 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 rounded-xl text-xs font-semibold active-scale flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                                 <i data-lucide="file-up" class="w-4 h-4"></i>
-                                <span>Importar Produtos</span>
+                                <span>Importar</span>
                             </button>
-                            <button type="button" onclick="window.exportProductsJSON()" class="bg-slate-100 text-slate-700 border border-slate-200 px-4 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest hover:bg-slate-200 active-scale shadow-sm flex items-center gap-1.5 cursor-pointer">
+                            <button type="button" onclick="window.exportProductsJSON()" class="h-10 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-3.5 rounded-xl text-xs font-semibold active-scale flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                                 <i data-lucide="file-down" class="w-4 h-4"></i>
-                                <span>Exportar Produtos</span>
+                                <span>Exportar</span>
                             </button>
-                            <button type="button" onclick="window.removeAllProducts()" class="bg-red-50 text-red-600 border border-red-200 px-4 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest hover:bg-red-100 hover:text-red-700 active-scale shadow-sm flex items-center gap-1.5 cursor-pointer" title="Remover todos os produtos do catálogo">
+                            <button type="button" onclick="window.removeAllProducts()" class="h-10 bg-white hover:bg-red-50 text-red-600 border border-slate-200 hover:border-red-200 px-3.5 rounded-xl text-xs font-semibold active-scale flex items-center gap-1.5 whitespace-nowrap cursor-pointer" title="Remover todos os produtos do catálogo">
                                 <i data-lucide="trash-2" class="w-4 h-4"></i>
-                                <span>Excluir Todos</span>
+                                <span>Limpar tudo</span>
                             </button>
-                            <button type="button" onclick="window.addProduct()" class="bg-orange-600 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase italic tracking-widest hover:bg-orange-700 active-scale shadow-lg shadow-orange-100 flex items-center gap-1.5 cursor-pointer">
+                            <button type="button" onclick="window.addProduct()" class="h-10 bg-orange-600 hover:bg-orange-700 text-white px-4 rounded-xl text-xs font-semibold active-scale shadow-xs flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
                                 <i data-lucide="plus" class="w-4 h-4"></i>
-                                <span>+ Novo Produto</span>
+                                <span>Novo produto</span>
                             </button>
                         </div>
                     </div>
 
                     <!-- BARRA DE BUSCA, FILTRO E CONTROLES DA LISTA DE PRODUTOS -->
-                    <div class="bg-slate-100/80 p-3 sm:p-4 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <div class="bg-slate-50 p-3 sm:p-4 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                         <div class="flex flex-1 flex-col sm:flex-row items-center gap-2">
                             <div class="relative w-full sm:flex-1">
-                                <input type="text" id="product-search-input" value="" oninput="window.filterProducts()" placeholder="🔍 Pesquisar produto por nome..." class="w-full pl-9 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 text-xs font-bold text-slate-800 outline-none focus:border-orange-500 shadow-sm">
-                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+                                <input type="text" id="product-search-input" value="" oninput="window.filterProducts()" placeholder="Pesquisar produto por nome..." class="w-full pl-9 pr-4 py-2.5 bg-white rounded-xl border border-slate-200 text-xs font-medium text-slate-800 outline-none focus:border-orange-500">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
                             </div>
-                            <select id="product-category-filter" onchange="window.filterProducts()" class="w-full sm:w-auto px-3 py-2.5 bg-white rounded-xl border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-orange-500 shadow-sm">
+                            <select id="product-category-filter" onchange="window.filterProducts()" class="w-full sm:w-auto px-3 py-2.5 bg-white rounded-xl border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:border-orange-500">
                                 <option value="">Todas as Categorias</option>
                             </select>
-                            <select id="product-stock-filter" onchange="window.filterProducts()" class="w-full sm:w-auto px-3 py-2.5 bg-white rounded-xl border border-slate-200 text-xs font-bold text-slate-700 outline-none focus:border-orange-500 shadow-sm">
-                                <option value="">📦 Todos os Estoques</option>
-                                <option value="in_stock">✅ Com Estoque (&gt;0)</option>
-                                <option value="low_stock">⚠️ Estoque Baixo (1 a 3)</option>
-                                <option value="out_of_stock">🔴 Esgotados (0)</option>
-                                <option value="unlimited">♾️ Ilimitado</option>
+                            <select id="product-stock-filter" onchange="window.filterProducts()" class="w-full sm:w-auto px-3 py-2.5 bg-white rounded-xl border border-slate-200 text-xs font-medium text-slate-700 outline-none focus:border-orange-500">
+                                <option value="">Todos os estoques</option>
+                                <option value="in_stock">Com estoque (&gt;0)</option>
+                                <option value="low_stock">Estoque baixo (1 a 3)</option>
+                                <option value="out_of_stock">Esgotados (0)</option>
+                                <option value="unlimited">Ilimitado</option>
                             </select>
                         </div>
                         <div class="flex items-center gap-2 flex-wrap justify-between sm:justify-end">
-                            <button type="button" id="toggle-list-visibility-btn" onclick="window.toggleProductListVisibility()" class="bg-white text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-black uppercase tracking-wider hover:bg-slate-50 active-scale flex items-center gap-1.5 cursor-pointer shadow-sm" title="Mostrar ou ocultar lista de produtos">
+                            <button type="button" id="toggle-list-visibility-btn" onclick="window.toggleProductListVisibility()" class="bg-white text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-semibold hover:bg-slate-50 active-scale flex items-center gap-1.5 cursor-pointer whitespace-nowrap" title="Mostrar ou ocultar lista de produtos">
                                 <i data-lucide="eye-off" id="toggle-list-icon" class="w-4 h-4 text-slate-500"></i>
-                                <span id="toggle-list-lbl">Ocultar Lista</span>
+                                <span id="toggle-list-lbl">Ocultar lista</span>
                             </button>
                             <div class="flex items-center gap-1">
                                 <button type="button" onclick="window.collapseAllProducts()" class="bg-white text-slate-600 border border-slate-200 p-2 rounded-xl text-[10px] font-bold uppercase tracking-wider hover:bg-slate-50 active-scale flex items-center gap-1 shadow-sm" title="Recolher todos os produtos">
@@ -579,72 +618,72 @@
                     <datalist id="categories-datalist"></datalist>
                 </section>
 
-                <section id="shipping-section" class="p-4 sm:p-8 bg-slate-50 rounded-[2rem] sm:rounded-[3rem] border border-slate-200 mt-6 space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <div class="space-y-1">
-                            <h3 class="font-black uppercase italic tracking-tighter text-2xl sm:text-3xl leading-none">Taxas de Entrega</h3>
-                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-tight">Cadastre bairros e valores de frete</p>
+                <section id="shipping-section" class="p-5 sm:p-6 bg-slate-50/70 rounded-2xl border border-slate-200/80 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold font-outfit text-lg text-slate-900">Taxas de entrega</h3>
+                            <p class="text-xs text-slate-500">Cadastre bairros e valores de frete</p>
                         </div>
                     </div>
 
                     <div class="space-y-4">
-                        <div class="flex flex-col sm:flex-row gap-3">
-                            <input type="text" id="new-neighborhood" placeholder="Nome do Bairro" class="flex-1 px-6 py-5 rounded-[1.5rem] bg-white border-2 border-transparent focus:border-orange-500 outline-none transition-all font-bold text-lg shadow-sm">
-                            <input type="text" id="new-shipping-price" placeholder="Preço (ex: 5,00)" class="w-full sm:w-40 px-6 py-5 rounded-[1.5rem] bg-white border-2 border-transparent focus:border-orange-500 outline-none transition-all font-bold text-lg shadow-sm">
-                            <button onclick="window.addShippingZone()" class="bg-orange-600 text-white px-8 py-5 rounded-[1.5rem] font-black uppercase italic tracking-widest hover:bg-orange-700 transition-all flex items-center justify-center gap-2 active-scale shadow-xl shadow-orange-200">
-                                <i data-lucide="plus" class="w-5 h-5"></i> Add
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="text" id="new-neighborhood" placeholder="Nome do bairro" class="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium">
+                            <input type="text" id="new-shipping-price" placeholder="Preço (ex: 5,00)" class="w-full sm:w-40 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-orange-500 outline-none transition-all text-sm font-medium">
+                            <button onclick="window.addShippingZone()" class="h-11 bg-slate-900 hover:bg-slate-800 text-white px-5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 active-scale whitespace-nowrap shrink-0 cursor-pointer">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Adicionar
                             </button>
                         </div>
                         <div id="shipping-zones-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                     </div>
                 </section>
 
-                <section class="p-4 sm:p-8 bg-slate-50 rounded-[2rem] sm:rounded-[3rem] border border-slate-200 mt-6 space-y-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <section class="p-5 sm:p-6 bg-slate-50/70 rounded-2xl border border-slate-200/80 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold font-outfit text-lg text-slate-900">Gestão de vendedores</h3>
+                            <p class="text-xs text-slate-500">Gere links únicos e acompanhe quem vendeu</p>
+                        </div>
+                        <span id="vendor-plan-badge" class="text-xs font-semibold text-blue-700 hidden whitespace-nowrap">Plano Profissional</span>
+                    </div>
+
+                    <div id="vendors-restricted-msg" class="bg-white p-6 sm:p-8 rounded-xl border border-slate-200 text-center space-y-3">
+                        <div class="bg-slate-100 text-slate-500 w-12 h-12 rounded-xl flex items-center justify-center mx-auto">
+                            <i data-lucide="lock" class="w-5 h-5"></i>
+                        </div>
                         <div class="space-y-1">
-                            <h3 class="font-black uppercase italic tracking-tighter text-2xl sm:text-3xl leading-none">Gestão de Vendedores</h3>
-                            <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest leading-tight">Gere links únicos e saiba quem vendeu</p>
+                            <h4 class="font-bold font-outfit text-base text-slate-900">Recurso do Plano Profissional</h4>
+                            <p class="text-xs text-slate-500 leading-relaxed max-w-sm mx-auto">A gestão de vendedores e links rastreáveis está disponível no <span class="font-semibold text-slate-800">Plano Profissional</span>.</p>
                         </div>
-                        <div id="vendor-plan-badge" class="bg-blue-100 text-blue-600 px-3 py-1 sm:px-4 sm:py-2 rounded-full text-[10px] font-black uppercase tracking-widest hidden whitespace-nowrap self-start sm:self-center transition-all">Plano Profissional</div>
+                        <button onclick="window.open('https://api.whatsapp.com/send?phone=5585992862177&text=Olá! Quero ativar o plano profissional para usar a gestão de vendedores.', '_blank')" class="w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold text-xs transition-all active-scale cursor-pointer">Ativar agora</button>
                     </div>
 
-                    <div id="vendors-restricted-msg" class="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200 shadow-sm text-center space-y-4">
-                        <div class="bg-blue-50 text-blue-500 w-16 h-16 rounded-full flex items-center justify-center mx-auto transition-transform hover:scale-110">
-                            <i data-lucide="lock" class="w-8 h-8"></i>
-                        </div>
-                        <div class="space-y-2">
-                            <h4 class="font-black uppercase italic tracking-tighter text-xl">Recurso Profissional</h4>
-                            <p class="text-xs text-slate-400 font-medium leading-relaxed max-w-xs mx-auto">A gestão de vendedores e links de afiliados está disponível apenas para parceiros do <span class="font-bold text-blue-600">Plano Profissional</span>.</p>
-                        </div>
-                        <button onclick="window.open('https://api.whatsapp.com/send?phone=5585992862177&text=Olá! Quero ativar o plano profissional para usar a gestão de vendedores.', '_blank')" class="w-full sm:w-auto px-8 py-4 bg-blue-600 text-white rounded-2xl font-black uppercase tracking-widest text-xs hover:bg-blue-700 transition-all active-scale shadow-lg shadow-blue-200">Ativar Agora</button>
-                    </div>
-
-                    <div id="vendors-manager" class="hidden space-y-6">
-                        <div class="flex flex-col sm:flex-row gap-3">
-                            <input type="text" id="new-vendor-name" placeholder="Nome do Vendedor" class="flex-1 px-6 py-5 rounded-[1.5rem] bg-white border-2 border-transparent focus:border-blue-500 outline-none transition-all font-bold text-lg shadow-sm">
-                            <button onclick="window.addVendor()" class="bg-blue-600 text-white px-8 py-5 rounded-[1.5rem] font-black uppercase italic tracking-widest hover:bg-blue-700 transition-all flex items-center justify-center gap-2 active-scale shadow-xl shadow-blue-200">
-                                <i data-lucide="plus" class="w-5 h-5"></i> Add
+                    <div id="vendors-manager" class="hidden space-y-5">
+                        <div class="flex flex-col sm:flex-row gap-2.5">
+                            <input type="text" id="new-vendor-name" placeholder="Nome do vendedor" class="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-slate-900 outline-none transition-all text-sm font-medium">
+                            <button onclick="window.addVendor()" class="h-11 bg-slate-900 hover:bg-slate-800 text-white px-5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-1.5 active-scale whitespace-nowrap shrink-0 cursor-pointer">
+                                <i data-lucide="plus" class="w-4 h-4"></i> Adicionar
                             </button>
                         </div>
                         <div id="vendor-upgrade-suggestion"></div>
-                        <div id="vendors-list" class="space-y-4"></div>
+                        <div id="vendors-list" class="space-y-3"></div>
                     </div>
                 </section>
 
-                <div id="stats-container" class="hidden grid grid-cols-1 gap-4 mb-6">
-                    <div class="bg-slate-900 rounded-[1.5rem] p-6 text-white shadow-xl flex items-center justify-between border border-white/10">
+                <div id="stats-container" class="hidden grid grid-cols-1 gap-4">
+                    <div class="bg-slate-900 rounded-2xl p-5 sm:p-6 text-white flex items-center justify-between border border-slate-800">
                         <div>
-                            <p class="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mb-1">Visitas no Seu Catálogo</p>
-                            <h3 id="total-clicks" class="text-3xl font-black italic tracking-tighter leading-none">0</h3>
+                            <p class="text-xs font-medium text-slate-400 mb-1">Visitas no seu catálogo</p>
+                            <h3 id="total-clicks" class="text-3xl font-bold font-outfit font-mono leading-none">0</h3>
                         </div>
-                        <div class="p-4 bg-white/10 rounded-2xl">
-                            <i data-lucide="eye" class="text-orange-500 w-8 h-8"></i>
+                        <div class="w-11 h-11 bg-white/10 rounded-xl flex items-center justify-center">
+                            <i data-lucide="eye" class="text-orange-400 w-5 h-5"></i>
                         </div>
                     </div>
                 </div>
 
-                <button id="main-action-btn" onclick="window.generateStore()" class="w-full py-6 sm:py-8 bg-slate-900 text-white rounded-[2rem] sm:rounded-[2.5rem] font-black uppercase italic tracking-widest text-xl sm:text-2xl hover:bg-slate-800 transition-all flex items-center justify-center gap-3 shadow-2xl active-scale touch-manipulation select-none">
-                    <i data-lucide="smartphone" class="w-6 h-6 sm:w-8 sm:h-8"></i> <span id="btn-text">Gerar Minha Página</span>
+                <button id="main-action-btn" onclick="window.generateStore()" class="w-full h-14 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold font-outfit text-base transition-all flex items-center justify-center gap-2.5 shadow-sm active-scale touch-manipulation select-none cursor-pointer">
+                    <i data-lucide="smartphone" class="w-5 h-5"></i> <span id="btn-text">Gerar Minha Página</span>
                 </button>
                 <div id="product-upgrade-suggestion"></div>
                 
@@ -653,15 +692,15 @@
             </div>
         </div>
 
-        <div id="result-section" class="hidden mt-12 space-y-6">
-            <div id="result-card" class="bg-orange-50 rounded-3xl p-8 border-2 border-orange-200">
-                <h3 class="text-orange-800 font-black italic uppercase tracking-tighter text-2xl mb-6">Página Gerada!</h3>
-                <div class="space-y-6">
+        <div id="result-section" class="hidden mt-8 space-y-4">
+            <div id="result-card" class="bg-white rounded-2xl p-6 sm:p-8 border border-emerald-200 shadow-sm">
+                <h3 class="text-slate-900 font-bold font-outfit text-xl mb-4">Catálogo publicado com sucesso</h3>
+                <div class="space-y-4">
                     <div>
-                        <h4 class="text-orange-800 font-bold mb-2">Link Público:</h4>
+                        <h4 class="text-xs font-semibold text-slate-600 mb-2">Link público da sua loja:</h4>
                         <div class="flex flex-col sm:flex-row gap-2">
-                            <div id="public-link" class="flex-1 bg-white px-4 py-3 rounded-xl border border-orange-200 text-slate-600 text-sm truncate font-mono"></div>
-                            <button onclick="copyLink('public-link')" class="px-6 py-3 bg-orange-600 text-white rounded-xl font-bold hover:bg-orange-700">Copiar Link</button>
+                            <div id="public-link" class="flex-1 bg-slate-50 px-4 py-3 rounded-xl border border-slate-200 text-slate-700 text-xs sm:text-sm truncate font-mono"></div>
+                            <button onclick="copyLink('public-link')" class="h-11 px-5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer">Copiar Link</button>
                         </div>
                     </div>
                 </div>
@@ -669,9 +708,9 @@
         </div>
     </main>
 
-    <footer class="py-8 px-6 border-t border-slate-200 mt-10">
-        <div class="max-w-4xl mx-auto text-center">
-            <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Desenvolvido por Bossa Infor</p>
+    <footer class="py-6 px-6 border-t border-slate-200 mt-8">
+        <div class="max-w-5xl mx-auto text-center">
+            <p class="text-slate-400 text-xs font-medium">Desenvolvido por Bossa Infor</p>
         </div>
     </footer>
 
@@ -872,11 +911,11 @@
             const isHidden = cardBody.classList.contains('hidden');
             if (isHidden) {
                 cardBody.classList.remove('hidden');
-                if (text) text.innerText = "RECOLHER";
+                if (text) text.innerText = "Recolher";
                 if (icon) icon.classList.remove('rotate-180');
             } else {
                 cardBody.classList.add('hidden');
-                if (text) text.innerText = "EXPANDIR";
+                if (text) text.innerText = "Expandir";
                 if (icon) icon.classList.add('rotate-180');
             }
         };
@@ -898,11 +937,11 @@
 
             if (window.isPromoBannersCollapsed) {
                 cardBody.classList.add('hidden');
-                if (text) text.innerText = count > 0 ? `EXPANDIR (${count})` : "EXPANDIR";
+                if (text) text.innerText = count > 0 ? `Expandir (${count})` : "Expandir";
                 if (icon) icon.classList.add('rotate-180');
             } else {
                 cardBody.classList.remove('hidden');
-                if (text) text.innerText = "RECOLHER";
+                if (text) text.innerText = "Recolher";
                 if (icon) icon.classList.remove('rotate-180');
             }
         };
@@ -920,13 +959,13 @@
             if (!btn24h || !btnSchedule) return;
 
             if (mode === '24h') {
-                btn24h.className = "p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm uppercase tracking-wider active-scale cursor-pointer bg-orange-500 text-white border-orange-500 shadow-md";
-                btnSchedule.className = "p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm uppercase tracking-wider active-scale cursor-pointer bg-white text-slate-700 border-slate-200/80 hover:border-orange-300";
+                btn24h.className = "p-3.5 rounded-xl border transition-all flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm active-scale cursor-pointer bg-orange-600 text-white border-orange-600 shadow-xs";
+                btnSchedule.className = "p-3.5 rounded-xl border transition-all flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm active-scale cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-orange-300";
                 if (shortcutCont) shortcutCont.classList.add('hidden');
                 if (detailsCont) detailsCont.classList.add('hidden');
             } else {
-                btn24h.className = "p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm uppercase tracking-wider active-scale cursor-pointer bg-white text-slate-700 border-slate-200/80 hover:border-orange-300";
-                btnSchedule.className = "p-4 rounded-2xl border-2 transition-all flex items-center justify-center gap-2.5 font-black text-xs sm:text-sm uppercase tracking-wider active-scale cursor-pointer bg-orange-500 text-white border-orange-500 shadow-md";
+                btn24h.className = "p-3.5 rounded-xl border transition-all flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm active-scale cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-orange-300";
+                btnSchedule.className = "p-3.5 rounded-xl border transition-all flex items-center justify-center gap-2 font-semibold text-xs sm:text-sm active-scale cursor-pointer bg-orange-600 text-white border-orange-600 shadow-xs";
                 if (shortcutCont) shortcutCont.classList.remove('hidden');
                 if (detailsCont) detailsCont.classList.remove('hidden');
                 window.renderOperatingDays();
@@ -2585,41 +2624,41 @@
                 }
                 if (headerBtn) {
                     headerBtn.disabled = true;
-                    headerBtn.innerHTML = '<i class="animate-spin w-4 h-4" data-lucide="loader-2"></i> <span>Salvando...</span>';
+                    headerBtn.innerHTML = '<i class="animate-spin w-3.5 h-3.5" data-lucide="loader-2"></i> <span>Salvando...</span>';
                 }
             } else if (state === 'edit') {
                 if (mainBtn) {
                     mainBtn.disabled = false;
                     mainBtn.classList.remove('bg-slate-900', 'hover:bg-slate-800');
-                    mainBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
-                    mainBtn.innerHTML = '<i id="btn-icon" data-lucide="refresh-cw" class="w-6 h-6 sm:w-8 sm:h-8"></i> <span id="btn-text">Atualizar Minha Página</span>';
+                    mainBtn.classList.add('bg-orange-600', 'hover:bg-orange-700');
+                    mainBtn.innerHTML = '<i id="btn-icon" data-lucide="refresh-cw" class="w-5 h-5"></i> <span id="btn-text">Atualizar Catálogo</span>';
                 }
                 if (topBtn) {
                     topBtn.disabled = false;
                     topBtn.classList.remove('bg-slate-900', 'hover:bg-slate-800');
-                    topBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
-                    topBtn.innerHTML = '<i id="top-btn-icon" data-lucide="refresh-cw" class="w-4 h-4 sm:w-5 sm:h-5"></i> <span id="top-btn-text">Atualizar Catálogo</span>';
+                    topBtn.classList.add('bg-orange-600', 'hover:bg-orange-700');
+                    topBtn.innerHTML = '<i id="top-btn-icon" data-lucide="refresh-cw" class="w-4 h-4"></i> <span id="top-btn-text">Atualizar Catálogo</span>';
                 }
                 if (headerBtn) {
                     headerBtn.disabled = false;
-                    headerBtn.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i> <span id="header-btn-text">Atualizar</span>';
+                    headerBtn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span id="header-btn-text">Atualizar</span>';
                 }
             } else { // 'create'
                 if (mainBtn) {
                     mainBtn.disabled = false;
                     mainBtn.classList.add('bg-slate-900', 'hover:bg-slate-800');
-                    mainBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
-                    mainBtn.innerHTML = '<i id="btn-icon" data-lucide="smartphone" class="w-6 h-6 sm:w-8 sm:h-8"></i> <span id="btn-text">Gerar Minha Página</span>';
+                    mainBtn.classList.remove('bg-orange-600', 'hover:bg-orange-700');
+                    mainBtn.innerHTML = '<i id="btn-icon" data-lucide="smartphone" class="w-5 h-5"></i> <span id="btn-text">Gerar Minha Página</span>';
                 }
                 if (topBtn) {
                     topBtn.disabled = false;
                     topBtn.classList.add('bg-slate-900', 'hover:bg-slate-800');
-                    topBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
-                    topBtn.innerHTML = '<i id="top-btn-icon" data-lucide="smartphone" class="w-4 h-4 sm:w-5 sm:h-5"></i> <span id="top-btn-text">Gerar Minha Página</span>';
+                    topBtn.classList.remove('bg-orange-600', 'hover:bg-orange-700');
+                    topBtn.innerHTML = '<i id="top-btn-icon" data-lucide="smartphone" class="w-4 h-4"></i> <span id="top-btn-text">Gerar Minha Página</span>';
                 }
                 if (headerBtn) {
                     headerBtn.disabled = false;
-                    headerBtn.innerHTML = '<i data-lucide="refresh-cw" class="w-4 h-4"></i> <span id="header-btn-text">Salvar</span>';
+                    headerBtn.innerHTML = '<i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> <span id="header-btn-text">Salvar</span>';
                 }
             }
             if (window.lucide) lucide.createIcons();
@@ -3119,9 +3158,11 @@
                         }
                     }
 
+                    // Atualiza barra de link rápido do topo e cabeçalho
+                    window.syncTopStoreLinks(storeId);
                     window.updateSaveButtons('edit');
                     window.setNicheLock(true);
-                    window.checkLastStore(); // Atualiza o botão do topo
+                    window.checkLastStore();
                 } catch (uiError) {
                     console.error("Erro ao atualizar interface (mas os dados foram salvos):", uiError);
                 }
@@ -3130,6 +3171,72 @@
                 alert("Erro ao salvar no banco de dados. Verifique sua conexão e tente novamente. (Erro: " + error.message + ")");
             } finally {
                 window.updateSaveButtons(window.existingStoreId ? 'edit' : 'create');
+            }
+        }
+
+        window.getStorePublicUrl = function(storeIdOverride = null) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const id = storeIdOverride || window.existingStoreId || urlParams.get('edit') || urlParams.get('id') || localStorage.getItem('lastStoreId');
+            if (!id) return '';
+            return window.location.origin + window.location.pathname.replace('criar.html', 'loja.html') + '?id=' + encodeURIComponent(id);
+        }
+
+        window.syncTopStoreLinks = function(storeId) {
+            if (!storeId) return;
+            const publicUrl = window.getStorePublicUrl(storeId);
+            const loggedActions = document.getElementById('logged-actions');
+            const btnViewStore = document.getElementById('btn-view-store');
+            const btnOpenOrders = document.getElementById('btn-open-orders');
+            if (loggedActions) {
+                loggedActions.classList.remove('hidden');
+                loggedActions.classList.add('flex');
+                if (btnViewStore) btnViewStore.href = `loja.html?id=${storeId}`;
+                if (btnOpenOrders) btnOpenOrders.href = `pedidos.html?id=${storeId}`;
+            }
+            const topLinkBar = document.getElementById('top-store-link-bar');
+            const topLinkUrl = document.getElementById('top-public-link-url');
+            const topBarView = document.getElementById('top-bar-view-store');
+            if (topLinkBar) {
+                topLinkBar.classList.remove('hidden');
+                if (topLinkUrl) topLinkUrl.textContent = publicUrl;
+                if (topBarView) topBarView.href = `loja.html?id=${storeId}`;
+            }
+            const lastContainer = document.getElementById('last-store-container');
+            if (lastContainer) {
+                lastContainer.classList.add('hidden');
+                lastContainer.classList.remove('flex');
+            }
+        }
+
+        window.copyTopStoreLink = async function(btnEl) {
+            const url = window.getStorePublicUrl();
+            if (!url) {
+                alert("Salve ou carregue uma loja primeiro para copiar o link.");
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(url);
+            } catch (e) {
+                const ta = document.createElement('textarea');
+                ta.value = url;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+            }
+            if (btnEl) {
+                if (!btnEl.dataset.originalHtml) {
+                    btnEl.dataset.originalHtml = btnEl.innerHTML;
+                }
+                btnEl.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i><span>Link copiado!</span>`;
+                if (window.lucide) lucide.createIcons();
+                clearTimeout(btnEl._copyTimer);
+                btnEl._copyTimer = setTimeout(() => {
+                    btnEl.innerHTML = btnEl.dataset.originalHtml;
+                    if (window.lucide) lucide.createIcons();
+                }, 2200);
             }
         }
 
@@ -3221,11 +3328,18 @@
             const lastId = localStorage.getItem('lastStoreId');
             const lastName = localStorage.getItem('lastStoreName');
             const container = document.getElementById('last-store-container');
-            if (lastId) {
-                container.classList.remove('hidden');
-                container.querySelector('button').title = `Editar: ${lastName}`;
-            } else {
-                container.classList.add('hidden');
+            const urlParams = new URLSearchParams(window.location.search);
+            const isEditingCurrent = Boolean(window.existingStoreId || urlParams.get('edit') || urlParams.get('id'));
+            if (container) {
+                if (lastId && !isEditingCurrent) {
+                    container.classList.remove('hidden');
+                    container.classList.add('flex');
+                    const btn = container.querySelector('button');
+                    if (btn) btn.title = `Editar: ${lastName || lastId}`;
+                } else {
+                    container.classList.add('hidden');
+                    container.classList.remove('flex');
+                }
             }
         }
 
@@ -3335,23 +3449,15 @@
                 if (docSnap.exists()) {
                     window.existingStoreId = storeId;
                     
-                    // Exibe botões de ações logadas (Ver Loja, Gestor de Pedidos e Sair)
-                    const loggedActions = document.getElementById('logged-actions');
-                    const btnViewStore = document.getElementById('btn-view-store');
-                    const btnOpenOrders = document.getElementById('btn-open-orders');
-                    if (loggedActions) {
-                        loggedActions.classList.remove('hidden');
-                        loggedActions.classList.add('flex');
-                        if (btnViewStore) btnViewStore.href = `loja.html?id=${storeId}`;
-                        if (btnOpenOrders) btnOpenOrders.href = `pedidos.html?id=${storeId}`;
-                    }
+                    // Exibe botões de ações logadas (Copiar Link, Ver Loja, Gestor de Pedidos, Atualizar e Sair) + barra de link rápido
+                    window.syncTopStoreLinks(storeId);
 
                     // Re-utiliza a lógica de UI de edição
                     window.updateSaveButtons('edit');
                     const cardHeaderTitle = document.getElementById('card-header-title');
                     const cardHeaderSub = document.getElementById('card-header-sub');
-                    if (cardHeaderTitle) cardHeaderTitle.innerText = "Painel da Sua Loja";
-                    if (cardHeaderSub) cardHeaderSub.innerText = "Edite seus produtos, fotos e dados e atualize em tempo real.";
+                    if (cardHeaderTitle) cardHeaderTitle.innerText = "Painel da sua loja";
+                    if (cardHeaderSub) cardHeaderSub.innerText = "Edite seus produtos, fotos e configurações e atualize em tempo real.";
                     
                     const data = docSnap.data();
                     window.storePlan = data.plan || 'free';
@@ -3616,10 +3722,10 @@
             const count = (window.promotionalBanners || []).length;
             if (collapseText) {
                 if (window.isPromoBannersCollapsed) {
-                    collapseText.innerText = count > 0 ? `EXPANDIR (${count})` : "EXPANDIR";
+                    collapseText.innerText = count > 0 ? `Expandir (${count})` : "Expandir";
                     if (collapseIcon) collapseIcon.classList.add('rotate-180');
                 } else {
-                    collapseText.innerText = "RECOLHER";
+                    collapseText.innerText = "Recolher";
                     if (collapseIcon) collapseIcon.classList.remove('rotate-180');
                 }
             }

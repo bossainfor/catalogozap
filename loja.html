@@ -1892,8 +1892,9 @@
                         const resellerSnap = await getDoc(doc(window.db, "resellers", data.resellerId));
                         if (resellerSnap.exists()) {
                             const resObj = resellerSnap.data();
-                            const resExp = resObj.expiresAt ? new Date(resObj.expiresAt) : null;
-                            if (resObj.status === 'blocked' || (resExp && new Date() > resExp)) {
+                            const resIsLifetime = resObj.isLifetime === true || resObj.isLifetime === 'true' || resObj.plan === 'lifetime';
+                            const resExp = resObj.expiresAt ? (resObj.expiresAt.toDate ? resObj.expiresAt.toDate() : new Date(resObj.expiresAt)) : null;
+                            if (resObj.status === 'blocked' || (!resIsLifetime && resExp && !isNaN(resExp.getTime()) && new Date() > resExp)) {
                                 resellerSuspended = true;
                             }
                         }
@@ -1992,6 +1993,8 @@
                     type: data.t || data.type || 'loja',
                     imageFormat: data.imf || data.imageFormat || 'vertical',
                     status: data.status || 'active',
+                    isLifetime: data.isLifetime === true || data.isLifetime === 'true' || data.plan === 'lifetime',
+                    plan: data.plan || 'free',
                     expiresAt: data.expiresAt || data.createdAt,
                     vendors: data.v || data.vendors || [],
                     shippingZones: data.sh || data.shippingZones || [],
@@ -3701,8 +3704,9 @@
             // Verificação de Expiração
             const now = new Date();
             const isLifetime = storeData.isLifetime === true || storeData.isLifetime === "true" || storeData.plan === "lifetime";
-            const expiresAt = new Date(storeData.expiresAt || storeData.createdAt);
-            const isExpired = isLifetime ? false : now > expiresAt;
+            const rawExp = storeData.expiresAt || storeData.createdAt;
+            const expiresAt = rawExp && typeof rawExp.toDate === 'function' ? rawExp.toDate() : new Date(rawExp);
+            const isExpired = isLifetime ? false : (!isNaN(expiresAt.getTime()) && now > expiresAt);
             const isBlocked = storeData.status === 'blocked' || storeData.isResellerSuspended === true;
             const tableNum = urlParams.get('m');
             const mesaBanner = tableNum ? `

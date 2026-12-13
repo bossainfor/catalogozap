@@ -4,7 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="no-referrer-when-downgrade">
-    <title>Carregando Catálogo...</title>
+    <!-- DYNAMIC_OG_START -->
+    <title>Catálogo Digital Online · Faça seu Pedido</title>
+    <meta name="description" content="Confira os produtos disponíveis e faça seu pedido direto pelo WhatsApp.">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/8cgHJgH8/catalogo.png">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/8cgHJgH8/catalogo.png">
+    <meta property="og:title" content="Catálogo Digital Online · Faça seu Pedido">
+    <meta property="og:description" content="Confira os produtos disponíveis e faça seu pedido direto pelo WhatsApp.">
+    <meta property="og:image" content="https://i.postimg.cc/8cgHJgH8/catalogo.png">
+    <meta property="og:image:secure_url" content="https://i.postimg.cc/8cgHJgH8/catalogo.png">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Catálogo Digital Online · Faça seu Pedido">
+    <meta name="twitter:description" content="Confira os produtos disponíveis e faça seu pedido direto pelo WhatsApp.">
+    <meta name="twitter:image" content="https://i.postimg.cc/8cgHJgH8/catalogo.png">
+    <!-- DYNAMIC_OG_END -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -309,6 +323,117 @@
 
     <!-- MODAL DE HORÁRIOS E ENDEREÇO (CARDÁPIO) -->
     <div id="cardapio-info-modal" class="hidden fixed inset-0 z-[1060] bg-slate-950/60 backdrop-blur-sm items-center justify-center p-4" onclick="if(event.target === this) window.closeCardapioInfoModal()"></div>
+
+    <!-- MODAL COMPARTILHAR CATÁLOGO -->
+    <div id="share-store-modal" class="hidden fixed inset-0 z-[1070] bg-slate-950/70 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target === this) window.closeShareStoreModal()">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-scale-up">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                        <i data-lucide="share-2" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">Compartilhar catálogo</h3>
+                        <p id="share-modal-store-name" class="text-xs text-slate-500 dark:text-slate-400 truncate"></p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closeShareStoreModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer" aria-label="Fechar">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-3.5 text-left">
+                <div class="bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl p-3 flex items-center gap-2">
+                    <input type="text" id="share-modal-url-input" readonly class="flex-1 bg-transparent text-xs font-mono text-slate-700 dark:text-slate-200 outline-none select-all truncate" aria-label="Link do catálogo">
+                    <button type="button" onclick="window.copyShareStoreUrl()" id="share-modal-copy-btn" class="px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-bold whitespace-nowrap hover:opacity-90 active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                        <span>Copiar</span>
+                    </button>
+                </div>
+
+                <div id="share-copy-feedback" class="hidden px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+                    <span>Link copiado! Cole onde quiser compartilhar.</span>
+                </div>
+
+                <a id="share-modal-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Enviar pelo WhatsApp</span>
+                </a>
+
+                <button type="button" id="share-native-btn" onclick="window.triggerNativeStoreShare()" class="hidden w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    <span>Mais opções de envio</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL SALVAR COMO APLICATIVO (ANDROID & IPHONE) -->
+    <div id="install-app-guide-modal" class="hidden fixed inset-0 z-[1070] bg-slate-950/75 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target === this) window.closeInstallAppModal()">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-up">
+            <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden flex items-center justify-center shrink-0 p-1">
+                        <img id="install-app-icon-preview" src="https://i.postimg.cc/8cgHJgH8/catalogo.png" alt="Ícone do Aplicativo" class="w-full h-full object-contain rounded-lg">
+                    </div>
+                    <div class="min-w-0">
+                        <h3 class="font-bold text-sm sm:text-base text-slate-900 dark:text-white truncate">Salvar como aplicativo</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Atalho direto na tela do celular</p>
+                    </div>
+                </div>
+                <button type="button" onclick="window.closeInstallAppModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer" aria-label="Fechar">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-5 space-y-4 custom-scrollbar text-left">
+                <p id="install-app-store-subtitle" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                    Adicione este catálogo à tela inicial do seu celular para abrir rápido como um app, sem precisar digitar o link!
+                </p>
+
+                <div id="pwa-native-install-wrap" class="hidden">
+                    <button type="button" onclick="window.triggerNativePwaInstall()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i>
+                        <span>Instalar Aplicativo Agora</span>
+                    </button>
+                </div>
+
+                <!-- Card Android (Chrome) -->
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 text-xs font-black flex items-center justify-center shrink-0">A</span>
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">Android (Chrome)</h4>
+                    </div>
+                    <ol class="space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">1.</span><span>Abra este catálogo no navegador <strong class="text-slate-900 dark:text-white">Chrome</strong></span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">2.</span><span>Toque nos <strong class="text-slate-900 dark:text-white">3 pontinhos (⋮)</strong> no canto superior direito</span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">3.</span><span>Toque em <strong class="text-slate-900 dark:text-white">"Adicionar à tela inicial"</strong> (ou "Instalar app")</span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">4.</span><span>Confirme tocando em <strong class="text-slate-900 dark:text-white">"Adicionar"</strong></span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">5.</span><span>Pronto! O ícone aparece na sua tela inicial.</span></li>
+                    </ol>
+                </div>
+
+                <!-- Card iPhone (Safari) -->
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 space-y-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-6 h-6 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-white text-xs font-black flex items-center justify-center shrink-0">i</span>
+                        <h4 class="font-bold text-sm text-slate-900 dark:text-white">iPhone (Safari)</h4>
+                    </div>
+                    <ol class="space-y-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">1.</span><span>Abra este catálogo no <strong class="text-slate-900 dark:text-white">Safari</strong> <span class="text-rose-600 dark:text-rose-400 font-semibold">(não no Chrome)</span></span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">2.</span><span>Toque em <strong class="text-slate-900 dark:text-white">Compartilhar</strong> <span class="text-slate-500 dark:text-slate-400">(quadrado com seta na barra inferior)</span></span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">3.</span><span>Role a lista e toque em <strong class="text-slate-900 dark:text-white">"Adicionar à Tela de Início"</strong></span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">4.</span><span>Confirme tocando em <strong class="text-slate-900 dark:text-white">"Adicionar"</strong> no canto superior direito</span></li>
+                        <li class="flex items-start gap-2"><span class="font-bold text-slate-900 dark:text-white shrink-0">5.</span><span>Pronto! O ícone aparece na sua tela inicial.</span></li>
+                    </ol>
+                    <div class="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/80 dark:border-amber-800/60 p-3 flex items-start gap-2 text-[11px] text-amber-800 dark:text-amber-200 leading-relaxed">
+                        <i data-lucide="alert-circle" class="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400"></i>
+                        <span><strong>Dica:</strong> No iPhone, essa opção só funciona pelo navegador Safari. No Chrome do iPhone ela não aparece.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- DRAWER DO CARRINHO (RESPONSIVO PARA CELULAR, TABLET, NOTEBOOK E PC) -->
     <div id="cart-drawer" class="cart-drawer fixed top-0 right-0 h-full w-full sm:max-w-md md:max-w-lg lg:max-w-xl bg-white dark:bg-slate-800 z-[1050] shadow-2xl flex flex-col overflow-hidden">
@@ -4076,19 +4201,28 @@
                 ` : ''}
                 <div class="min-h-screen bg-white dark:bg-slate-900 flex flex-col">
                     <div class="relative pt-20 pb-12 sm:pt-28 sm:pb-20 px-6 text-center" style="background-color: ${storeData.secondaryColor}; color: #ffffff">
-                        <button onclick="toggleTheme()" class="absolute top-4 left-4 z-50 bg-white/20 p-3 rounded-full backdrop-blur-md hover:bg-white/30 transition-all active-scale">
-                            <i data-lucide="sun" class="hidden dark:block w-6 h-6"></i>
-                            <i data-lucide="moon" class="dark:hidden w-6 h-6"></i>
+                        <button onclick="toggleTheme()" class="absolute top-4 left-4 z-50 bg-white/20 p-3 rounded-full backdrop-blur-md hover:bg-white/30 transition-all active-scale cursor-pointer" title="Alternar tema">
+                            <i data-lucide="sun" class="hidden dark:block w-5 h-5 sm:w-6 sm:h-6"></i>
+                            <i data-lucide="moon" class="dark:hidden w-5 h-5 sm:w-6 sm:h-6"></i>
                         </button>
-                        
-                        
+
+                        <div class="absolute top-4 right-4 z-50 flex items-center gap-2">
+                            <button type="button" onclick="window.openShareStoreModal()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white px-3 py-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all active-scale cursor-pointer shadow-sm" title="Compartilhar catálogo">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Compartilhar</span>
+                            </button>
+                            <button type="button" onclick="window.openInstallAppModal()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md text-white px-3 py-2.5 rounded-full text-[11px] font-bold flex items-center gap-1.5 transition-all active-scale cursor-pointer shadow-sm" title="Salvar como aplicativo">
+                                <i data-lucide="download" class="w-4 h-4"></i>
+                                <span class="hidden sm:inline">Virar App</span>
+                            </button>
+                        </div>
                         
                         ${(storeData.bannerImage && !storeData.hideBannerBg && storeData.bannerImage !== storeData.logo) ? `<img src="${proxyImg(storeData.bannerImage)}" class="absolute inset-0 w-full h-full object-cover opacity-30 z-0" referrerpolicy="no-referrer">` : ''}
                         ${logoHTML}
                         <div class="relative z-10">
                             <h1 class="text-4xl sm:text-6xl md:text-7xl font-black italic uppercase tracking-tighter filter drop-shadow-md leading-[0.9]" style="text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.9), -2px -2px 10px rgba(0, 0, 0, 0.9), 2px -2px 10px rgba(0, 0, 0, 0.9), -2px 2px 10px rgba(0, 0, 0, 0.9);">${storeData.name}</h1>
                             ${storeData.subtitle ? `<div class="mt-4 mb-4"><span class="text-[11px] sm:text-xs font-black uppercase tracking-[0.2em] text-white bg-black/40 border border-white/10 inline-flex px-5 py-2.5 rounded-2xl backdrop-blur-md shadow-sm select-none">${storeData.subtitle}</span></div>` : ''}
-                            <div class="flex flex-wrap justify-center gap-3 relative z-10">
+                            <div class="flex flex-wrap justify-center gap-3 relative z-10 mt-3">
                                 <button onclick="window.openOperatingHoursModal()" class="inline-flex items-center gap-2 ${ohStatus.badgeClass} px-4 py-2 rounded-full text-[10px] sm:text-xs font-black uppercase tracking-widest backdrop-blur-md border shadow-sm cursor-pointer transition-all active-scale select-none">
                                     <span class="w-2.5 h-2.5 rounded-full ${ohStatus.dotClass} animate-pulse shrink-0"></span>
                                     <span>${ohStatus.statusText}</span>
@@ -4105,6 +4239,24 @@
                                     <i data-lucide="download" class="w-3.5 h-3.5"></i> Baixar nosso App
                                 </a>
                                 ` : ''}
+                            </div>
+
+                            <!-- Barra rápida: WhatsApp · Compartilhar · Salvar como App -->
+                            <div class="mt-5 inline-flex items-center justify-center gap-2 bg-black/35 backdrop-blur-md border border-white/15 p-1.5 rounded-2xl shadow-lg">
+                                ${(!isAffiliate && storeData.whatsapp) ? `
+                                <a href="#" onclick="window.openResilientWhatsApp('55' + '${storeData.whatsapp.replace(/\D/g, '')}', 'Olá ${String(storeData.name || '').replace(/'/g, '')}! Vi o catálogo e gostaria de fazer um pedido.'); return false;" class="w-10 h-10 sm:w-auto sm:px-3.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white flex items-center justify-center gap-1.5 text-xs font-bold shadow-sm active:scale-95 transition-all" title="Falar no WhatsApp">
+                                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                                    <span class="hidden sm:inline">WhatsApp</span>
+                                </a>
+                                ` : ''}
+                                <button type="button" onclick="window.openShareStoreModal()" class="h-10 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition-all cursor-pointer" title="Compartilhar catálogo">
+                                    <i data-lucide="share-2" class="w-4 h-4"></i>
+                                    <span>Compartilhar</span>
+                                </button>
+                                <button type="button" onclick="window.openInstallAppModal()" class="h-10 px-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center gap-1.5 text-xs font-bold active:scale-95 transition-all cursor-pointer" title="Salvar como aplicativo no celular">
+                                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                                    <span>Virar App</span>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -4203,9 +4355,17 @@
                                         </a>
                                     ` : ''}
                                 </div>
-                                <button type="button" onclick="toggleAI(true)" class="mb-2 bg-white/5 hover:bg-white/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest flex items-center gap-1 active-scale" title="Abrir Atendente Virtual">
-                                    <i data-lucide="headset" class="w-3.5 h-3.5"></i> Atendente Virtual
-                                </button>
+                                <div class="flex flex-wrap items-center justify-center md:justify-end gap-2 mb-2">
+                                    <button type="button" onclick="window.openShareStoreModal()" class="bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active-scale cursor-pointer" title="Compartilhar catálogo">
+                                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Compartilhar
+                                    </button>
+                                    <button type="button" onclick="window.openInstallAppModal()" class="bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest flex items-center gap-1.5 active-scale cursor-pointer" title="Salvar como aplicativo">
+                                        <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Salvar App
+                                    </button>
+                                    <button type="button" onclick="toggleAI(true)" class="bg-white/5 hover:bg-white/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest flex items-center gap-1 active-scale cursor-pointer" title="Abrir Atendente Virtual">
+                                        <i data-lucide="headset" class="w-3.5 h-3.5"></i> Atendente Virtual
+                                    </button>
+                                </div>
                                 <p class="text-slate-500 text-[10px] font-bold uppercase tracking-widest">Desenvolvido por Bossa Infor</p>
                             </div>
                         </div>
@@ -6515,13 +6675,21 @@
                                 <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-slate-400"></i>
                             </button>
 
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-1.5 sm:gap-2">
                                 ${storeData.appLink ? `
                                 <a href="${storeData.appLink.startsWith('http') ? storeData.appLink : 'https://' + storeData.appLink}" target="_blank" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
-                                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
-                                    <span>App</span>
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Baixar App</span>
                                 </a>
                                 ` : ''}
+                                <button type="button" onclick="window.openShareStoreModal()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer" title="Compartilhar catálogo">
+                                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                                    <span class="hidden sm:inline">Compartilhar</span>
+                                </button>
+                                <button type="button" onclick="window.openInstallAppModal()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer" title="Salvar como aplicativo">
+                                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                                    <span>Virar App</span>
+                                </button>
                                 <button type="button" onclick="toggleTheme()" class="p-2 rounded-lg text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer" title="Alternar tema">
                                     <i data-lucide="sun" class="hidden dark:block w-4 h-4"></i>
                                     <i data-lucide="moon" class="dark:hidden w-4 h-4"></i>
@@ -6596,12 +6764,18 @@
                                 <p class="font-bold text-sm text-slate-900 dark:text-white">${safeCardapioHtml(storeData.name)}</p>
                                 ${storeData.address ? `<p class="text-xs text-slate-500 dark:text-slate-400">${safeCardapioHtml(storeData.address)}</p>` : ''}
                             </div>
-                            <div class="flex items-center gap-2.5 flex-wrap justify-center">
+                            <div class="flex items-center gap-2 flex-wrap justify-center">
                                 ${storeData.whatsapp ? `
                                 <a href="#" onclick="window.openResilientWhatsApp('55' + '${storeData.whatsapp.replace(/\D/g, '')}', ''); return false;" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5">
                                     <i data-lucide="message-circle" class="w-3.5 h-3.5 text-emerald-500"></i> WhatsApp
                                 </a>
                                 ` : ''}
+                                <button type="button" onclick="window.openShareStoreModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Compartilhar
+                                </button>
+                                <button type="button" onclick="window.openInstallAppModal()" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="smartphone" class="w-3.5 h-3.5"></i> Salvar App
+                                </button>
                                 <button type="button" onclick="toggleAI(true)" class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 cursor-pointer">
                                     <i data-lucide="headset" class="w-3.5 h-3.5"></i> Atendimento
                                 </button>
@@ -7884,6 +8058,160 @@
                 window.showOrderSuccessTrackingModal(orderNumStr, currentStoreId, trackingUrl);
                 window.clearCartAfterCheckout();
             }, 600);
+        };
+
+        // PWA install prompt listener + Share & Save-as-App helpers
+        window.deferredPwaPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            window.deferredPwaPrompt = e;
+            const wrap = document.getElementById('pwa-native-install-wrap');
+            if (wrap) wrap.classList.remove('hidden');
+        });
+        window.addEventListener('appinstalled', () => {
+            window.deferredPwaPrompt = null;
+            const wrap = document.getElementById('pwa-native-install-wrap');
+            if (wrap) wrap.classList.add('hidden');
+        });
+
+        window.getPublicStoreUrl = function() {
+            const params = new URLSearchParams(window.location.search);
+            const id = params.get('id') || params.get('s') || window.currentStoreSlug || (storeData && storeData.slug) || '';
+            const vendor = params.get('v');
+            if (!id) return window.location.href;
+            let url = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(id)}`;
+            if (vendor) url += `&v=${encodeURIComponent(vendor)}`;
+            return url;
+        };
+
+        window.openShareStoreModal = function() {
+            const modal = document.getElementById('share-store-modal');
+            if (!modal) return;
+            const storeName = (storeData && storeData.name) ? storeData.name : 'Catálogo Digital';
+            const shareUrl = window.getPublicStoreUrl();
+
+            const nameEl = document.getElementById('share-modal-store-name');
+            if (nameEl) nameEl.textContent = storeName;
+
+            const inputEl = document.getElementById('share-modal-url-input');
+            if (inputEl) inputEl.value = shareUrl;
+
+            const waLink = document.getElementById('share-modal-wa-link');
+            if (waLink) {
+                const waText = `Veja o catálogo de *${storeName}* e faça seu pedido:\n${shareUrl}`;
+                waLink.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
+            }
+
+            const feedback = document.getElementById('share-copy-feedback');
+            if (feedback) feedback.classList.add('hidden');
+
+            const nativeBtn = document.getElementById('share-native-btn');
+            if (nativeBtn) {
+                if (navigator.share) nativeBtn.classList.remove('hidden');
+                else nativeBtn.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeShareStoreModal = function() {
+            const modal = document.getElementById('share-store-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.copyShareStoreUrl = async function() {
+            const shareUrl = window.getPublicStoreUrl();
+            let copied = false;
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    await navigator.clipboard.writeText(shareUrl);
+                    copied = true;
+                }
+            } catch (err) {}
+
+            if (!copied) {
+                const inputEl = document.getElementById('share-modal-url-input');
+                if (inputEl) {
+                    inputEl.focus();
+                    inputEl.select();
+                    try {
+                        copied = document.execCommand('copy');
+                    } catch (e) {}
+                }
+            }
+
+            const feedback = document.getElementById('share-copy-feedback');
+            if (feedback) feedback.classList.remove('hidden');
+
+            const copyBtn = document.getElementById('share-modal-copy-btn');
+            if (copyBtn) {
+                const prevHtml = copyBtn.innerHTML;
+                copyBtn.innerHTML = '<span>Copiado!</span>';
+                setTimeout(() => {
+                    copyBtn.innerHTML = prevHtml;
+                    if (window.lucide) lucide.createIcons();
+                }, 1800);
+            }
+        };
+
+        window.triggerNativeStoreShare = async function() {
+            if (!navigator.share) return;
+            const storeName = (storeData && storeData.name) ? storeData.name : 'Catálogo Digital';
+            const shareUrl = window.getPublicStoreUrl();
+            try {
+                await navigator.share({
+                    title: storeName,
+                    text: `Veja o catálogo de ${storeName} e faça seu pedido:`,
+                    url: shareUrl
+                });
+            } catch (err) {}
+        };
+
+        window.openInstallAppModal = function() {
+            const modal = document.getElementById('install-app-guide-modal');
+            if (!modal) return;
+            const storeName = (storeData && storeData.name) ? storeData.name : 'este catálogo';
+            const subtitleEl = document.getElementById('install-app-store-subtitle');
+            if (subtitleEl) {
+                subtitleEl.textContent = `Adicione o catálogo de ${storeName} à tela inicial do seu celular para abrir rápido como um app, sem precisar digitar o link!`;
+            }
+
+            const iconEl = document.getElementById('install-app-icon-preview');
+            if (iconEl) {
+                iconEl.src = (storeData && storeData.logo) ? proxyImg(storeData.logo) : 'https://i.postimg.cc/8cgHJgH8/catalogo.png';
+            }
+
+            const nativeWrap = document.getElementById('pwa-native-install-wrap');
+            if (nativeWrap) {
+                if (window.deferredPwaPrompt) nativeWrap.classList.remove('hidden');
+                else nativeWrap.classList.add('hidden');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.closeInstallAppModal = function() {
+            const modal = document.getElementById('install-app-guide-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        window.triggerNativePwaInstall = async function() {
+            if (!window.deferredPwaPrompt) return;
+            try {
+                window.deferredPwaPrompt.prompt();
+                await window.deferredPwaPrompt.userChoice;
+                window.deferredPwaPrompt = null;
+                const nativeWrap = document.getElementById('pwa-native-install-wrap');
+                if (nativeWrap) nativeWrap.classList.add('hidden');
+            } catch (err) {}
         };
     </script>
 </body>

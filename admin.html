@@ -940,7 +940,12 @@
                     return dateB - dateA;
                 });
 
-                renderStores(allStores);
+                const activeSearch = document.getElementById('search-input')?.value.trim();
+                if (activeSearch) {
+                    filterStores();
+                } else {
+                    renderStores(allStores);
+                }
 
                 // Se o modal de clientes de parceiro estiver aberto, re-renderiza ele para refletir edições
                 if (window.currentViewingResellerId && document.getElementById('reseller-clients-modal')) {
@@ -1080,8 +1085,11 @@
                                                         <button onclick="resetGameSpins('${store.id}')" class="p-1 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg transition-all cursor-pointer" title="Resetar Giros de Clientes 🔄">
                                                             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                                         </button>
-                                                        <button onclick="activateStore('${store.id}', '${store.expiresAt}')" class="p-1 bg-green-50 hover:bg-green-100 text-green-600 rounded-lg transition-all cursor-pointer" title="Ativar +30 dias">
+                                                        <button onclick="activateStore('${store.id}', '${store.expiresAt || ''}')" class="p-1 bg-green-50 hover:bg-green-100 text-green-600 rounded-lg transition-all cursor-pointer" title="Ativar +30 dias">
                                                             <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                                                        </button>
+                                                        <button onclick="toggleLifetime('${store.id}', ${isLifetime})" class="p-1 ${isLifetime ? 'bg-purple-600 text-white hover:bg-purple-700' : 'bg-purple-50 text-purple-600 hover:bg-purple-100'} rounded-lg transition-all cursor-pointer" title="${isLifetime ? 'Remover Vitalício' : 'Tornar Vitalício'}">
+                                                            <i data-lucide="infinity" class="w-3.5 h-3.5"></i>
                                                         </button>
                                                         <button onclick="blockStore('${store.id}')" class="p-1 ${isBlocked ? 'bg-green-50 text-green-600' : 'bg-orange-50 text-orange-600'} rounded-lg transition-all cursor-pointer" title="${isBlocked ? 'Desbloquear' : 'Bloquear'}">
                                                             <i data-lucide="${isBlocked ? 'unlock' : 'lock'}" class="w-3.5 h-3.5"></i>
@@ -1164,8 +1172,11 @@
                                             <button onclick="resetGameSpins('${store.id}')" class="py-2 bg-amber-50 text-amber-700 rounded-xl flex items-center justify-center" title="Reset Giros 🔄">
                                                 <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                                             </button>
-                                            <button onclick="activateStore('${store.id}', '${store.expiresAt}')" class="py-2 bg-green-50 text-green-600 rounded-xl flex items-center justify-center" title="+30 Dias">
+                                            <button onclick="activateStore('${store.id}', '${store.expiresAt || ''}')" class="py-2 bg-green-50 text-green-600 rounded-xl flex items-center justify-center" title="+30 Dias">
                                                 <i data-lucide="calendar-plus" class="w-3.5 h-3.5"></i>
+                                            </button>
+                                            <button onclick="toggleLifetime('${store.id}', ${isLifetime})" class="py-2 ${isLifetime ? 'bg-purple-600 text-white' : 'bg-purple-50 text-purple-600'} rounded-xl flex items-center justify-center" title="${isLifetime ? 'Remover Vitalício' : 'Tornar Vitalício'}">
+                                                <i data-lucide="infinity" class="w-3.5 h-3.5"></i>
                                             </button>
                                             <button onclick="deleteStore('${store.id}')" class="py-2 bg-red-50 text-red-600 rounded-xl flex items-center justify-center" title="Excluir">
                                                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
@@ -1364,6 +1375,9 @@
                 } else if (isExpired && data.status === 'trial') {
                     statusColor = 'orange';
                     statusBadge = '<span class="bg-orange-100 text-orange-600 px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">Teste Expirado</span>';
+                } else if (isExpired) {
+                    statusColor = 'orange';
+                    statusBadge = '<span class="bg-orange-100 text-orange-600 px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">Expirado</span>';
                 } else if (data.status === 'trial') {
                     statusColor = 'blue';
                     statusBadge = '<span class="bg-blue-100 text-blue-600 px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-widest">Em Teste</span>';
@@ -1664,15 +1678,30 @@
         }
 
         async function toggleLifetime(id, currentIsLifetime) {
-            const action = currentIsLifetime ? "REMOVER o status vitalício desta loja" : "tornar esta loja VITALÍCIA (nunca expira)";
+            const store = allStores.find(s => s.id === id);
+            const isCurrentlyLifetime = store
+                ? (store.isLifetime === true || store.isLifetime === 'true' || store.plan === 'lifetime')
+                : Boolean(currentIsLifetime);
+            const nextIsLifetime = !isCurrentlyLifetime;
+            const action = isCurrentlyLifetime ? "REMOVER o status vitalício desta loja" : "tornar esta loja VITALÍCIA (nunca expira)";
             if (!confirm(`Deseja ${action}?`)) return;
             
             try {
-                await window.fs.updateDoc(window.fs.doc(window.db, "stores", id), {
-                    isLifetime: !currentIsLifetime,
-                    status: currentIsLifetime ? "trial" : "active"
-                });
-                alert("Status vitalício atualizado com sucesso!");
+                const payload = {
+                    isLifetime: nextIsLifetime,
+                    status: nextIsLifetime ? "active" : "trial",
+                    updatedAt: new Date().toISOString()
+                };
+                if (!nextIsLifetime && store && store.plan === 'lifetime') {
+                    payload.plan = 'free';
+                }
+                await window.fs.updateDoc(window.fs.doc(window.db, "stores", id), payload);
+                if (store) {
+                    store.isLifetime = payload.isLifetime;
+                    store.status = payload.status;
+                    if (payload.plan) store.plan = payload.plan;
+                }
+                alert(nextIsLifetime ? "Loja marcada como VITALÍCIA com sucesso!" : "Status vitalício removido com sucesso!");
                 loadStores();
             } catch (error) {
                 alert("Erro ao atualizar status vitalício: " + error.message);

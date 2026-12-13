@@ -352,7 +352,7 @@
 
                 <div id="share-copy-feedback" class="hidden px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2">
                     <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
-                    <span>Link copiado! Cole onde quiser compartilhar.</span>
+                    <span id="share-copy-feedback-text">Link copiado! Cole onde quiser compartilhar.</span>
                 </div>
 
                 <a id="share-modal-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white font-bold text-sm shadow-md active:scale-95 transition-all flex items-center justify-center gap-2">
@@ -360,9 +360,20 @@
                     <span>Enviar pelo WhatsApp</span>
                 </a>
 
-                <button type="button" id="share-native-btn" onclick="window.triggerNativeStoreShare()" class="hidden w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer">
-                    <i data-lucide="send" class="w-4 h-4"></i>
-                    <span>Mais opções de envio</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="window.copyShareStoreInvite()" class="py-3 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i data-lucide="file-text" class="w-3.5 h-3.5"></i>
+                        <span>Copiar Mensagem</span>
+                    </button>
+                    <a id="share-modal-tg-link" href="#" target="_blank" rel="noopener noreferrer" class="py-3 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-semibold text-xs transition-all active:scale-95 flex items-center justify-center gap-1.5">
+                        <i data-lucide="send" class="w-3.5 h-3.5 text-sky-500"></i>
+                        <span>Telegram</span>
+                    </a>
+                </div>
+
+                <button type="button" id="share-native-btn" onclick="window.triggerNativeStoreShare()" class="hidden w-full py-3 px-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="smartphone" class="w-4 h-4"></i>
+                    <span>Outros apps do celular</span>
                 </button>
             </div>
         </div>
@@ -8106,12 +8117,18 @@
                 waLink.href = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
             }
 
+            const tgLink = document.getElementById('share-modal-tg-link');
+            if (tgLink) {
+                tgLink.href = `https://t.me/share/url?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(`Veja o catálogo de ${storeName} e faça seu pedido:`)}`;
+            }
+
             const feedback = document.getElementById('share-copy-feedback');
             if (feedback) feedback.classList.add('hidden');
 
+            const isMobileDevice = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
             const nativeBtn = document.getElementById('share-native-btn');
             if (nativeBtn) {
-                if (navigator.share) nativeBtn.classList.remove('hidden');
+                if (isMobileDevice && typeof navigator.share === 'function') nativeBtn.classList.remove('hidden');
                 else nativeBtn.classList.add('hidden');
             }
 
@@ -8127,43 +8144,67 @@
             modal.classList.remove('flex');
         };
 
-        window.copyShareStoreUrl = async function() {
-            const shareUrl = window.getPublicStoreUrl();
+        window.copyTextToClipboard = async function(textToCopy) {
             let copied = false;
             try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(shareUrl);
+                    await navigator.clipboard.writeText(textToCopy);
                     copied = true;
                 }
             } catch (err) {}
 
             if (!copied) {
-                const inputEl = document.getElementById('share-modal-url-input');
-                if (inputEl) {
-                    inputEl.focus();
-                    inputEl.select();
-                    try {
-                        copied = document.execCommand('copy');
-                    } catch (e) {}
-                }
+                const tempTa = document.createElement('textarea');
+                tempTa.value = textToCopy;
+                tempTa.setAttribute('readonly', '');
+                tempTa.style.position = 'fixed';
+                tempTa.style.opacity = '0';
+                document.body.appendChild(tempTa);
+                tempTa.select();
+                try {
+                    copied = document.execCommand('copy');
+                } catch (e) {}
+                document.body.removeChild(tempTa);
             }
+            return copied;
+        };
 
+        window.copyShareStoreUrl = async function() {
+            const shareUrl = window.getPublicStoreUrl();
+            await window.copyTextToClipboard(shareUrl);
+
+            const feedbackText = document.getElementById('share-copy-feedback-text');
+            if (feedbackText) feedbackText.textContent = 'Link copiado! Cole onde quiser compartilhar.';
             const feedback = document.getElementById('share-copy-feedback');
             if (feedback) feedback.classList.remove('hidden');
 
             const copyBtn = document.getElementById('share-modal-copy-btn');
             if (copyBtn) {
-                const prevHtml = copyBtn.innerHTML;
                 copyBtn.innerHTML = '<span>Copiado!</span>';
                 setTimeout(() => {
-                    copyBtn.innerHTML = prevHtml;
+                    copyBtn.innerHTML = '<i data-lucide="copy" class="w-3.5 h-3.5"></i><span>Copiar</span>';
                     if (window.lucide) lucide.createIcons();
                 }, 1800);
             }
         };
 
+        window.copyShareStoreInvite = async function() {
+            const storeName = (storeData && storeData.name) ? storeData.name : 'Catálogo Digital';
+            const shareUrl = window.getPublicStoreUrl();
+            const fullText = `Veja o catálogo de *${storeName}* e faça seu pedido:\n${shareUrl}`;
+            await window.copyTextToClipboard(fullText);
+
+            const feedbackText = document.getElementById('share-copy-feedback-text');
+            if (feedbackText) feedbackText.textContent = 'Mensagem e link copiados! Cole no Instagram, WhatsApp ou Facebook.';
+            const feedback = document.getElementById('share-copy-feedback');
+            if (feedback) feedback.classList.remove('hidden');
+        };
+
         window.triggerNativeStoreShare = async function() {
-            if (!navigator.share) return;
+            if (typeof navigator.share !== 'function') {
+                window.copyShareStoreUrl();
+                return;
+            }
             const storeName = (storeData && storeData.name) ? storeData.name : 'Catálogo Digital';
             const shareUrl = window.getPublicStoreUrl();
             try {
@@ -8172,7 +8213,11 @@
                     text: `Veja o catálogo de ${storeName} e faça seu pedido:`,
                     url: shareUrl
                 });
-            } catch (err) {}
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    window.copyShareStoreUrl();
+                }
+            }
         };
 
         window.openInstallAppModal = function() {

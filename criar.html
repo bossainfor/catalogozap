@@ -3047,6 +3047,7 @@
                     if (docSnap.exists()) {
                         const oldData = docSnap.data();
                         data.status = oldData.status || "trial";
+                        if (oldData.isLifetime !== undefined) data.isLifetime = oldData.isLifetime;
                         data.expiresAt = oldData.expiresAt || data.expiresAt;
                         data.createdAt = oldData.createdAt || data.createdAt;
                         

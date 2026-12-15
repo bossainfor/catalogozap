@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="referrer" content="no-referrer-when-downgrade">
+    <!-- Preconnect para acelerar abertura em redes móveis -->
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+    <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://i.postimg.cc" crossorigin>
+    <link rel="dns-prefetch" href="https://unpkg.com">
     <!-- DYNAMIC_OG_START -->
     <title>Catálogo Digital Online · Faça seu Pedido</title>
     <meta name="description" content="Confira os produtos disponíveis e faça seu pedido direto pelo WhatsApp.">
@@ -31,8 +39,13 @@
                 }
             }
         }
+        window.safeCreateIcons = function() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        };
     </script>
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/lucide@latest" defer onload="window.safeCreateIcons && window.safeCreateIcons()"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, increment, collection, addDoc, getDocs, query, where, orderBy, onSnapshot, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
@@ -51,11 +64,20 @@
         const db = getFirestore(app, "ai-studio-2395f72f-4dac-4517-9681-c654cd1a03ca");
         const auth = getAuth(app);
 
-        // Login anônimo para garantir acesso ao Storage se as regras forem restritivas
+        // Login anônimo em paralelo para não bloquear a leitura inicial
         signInAnonymously(auth).catch(err => console.error("Erro no login anônimo:", err));
 
         window.db = db;
         window.firebaseUtils = { doc, getDoc, setDoc, updateDoc, deleteDoc, increment, collection, addDoc, getDocs, query, where, orderBy, onSnapshot, arrayUnion };
+
+        // Dispara a busca da loja imediatamente enquanto o restante do HTML é carregado
+        try {
+            const earlyId = new URLSearchParams(window.location.search).get('id');
+            if (earlyId) {
+                window.__earlyStoreId = earlyId;
+                window.__earlyStoreSnapPromise = getDoc(doc(db, "stores", earlyId)).catch(() => null);
+            }
+        } catch(e) {}
     </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
@@ -147,8 +169,18 @@
 </head>
 <body class="bg-white text-slate-900">
     <div id="app">
-        <div class="min-h-screen flex items-center justify-center">
-            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+        <div class="min-h-screen bg-slate-50 dark:bg-slate-900">
+            <div class="h-44 sm:h-56 bg-slate-200 dark:bg-slate-800 animate-pulse"></div>
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 -mt-12 space-y-6">
+                <div class="w-24 h-24 sm:w-32 sm:h-32 rounded-full bg-slate-300 dark:bg-slate-700 border-4 border-white dark:border-slate-900 mx-auto animate-pulse"></div>
+                <div class="h-6 w-48 bg-slate-200 dark:bg-slate-800 rounded-xl mx-auto animate-pulse"></div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 pt-2">
+                    <div class="aspect-[3/4] rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse"></div>
+                    <div class="aspect-[3/4] rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse"></div>
+                    <div class="aspect-[3/4] rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse hidden sm:block"></div>
+                    <div class="aspect-[3/4] rounded-2xl bg-slate-200 dark:bg-slate-800 animate-pulse hidden md:block"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -855,7 +887,7 @@
             document.documentElement.classList.toggle('dark');
             const isDark = document.documentElement.classList.contains('dark');
             localStorage.setItem('theme', isDark ? 'dark' : 'light');
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
@@ -1890,104 +1922,103 @@
                     return null;
                 }
 
-                const { doc, getDoc } = window.firebaseUtils;
-                const docSnap = await getDoc(doc(window.db, "stores", storeId));
+                const { doc, getDoc, updateDoc, increment } = window.firebaseUtils;
 
-                if (!docSnap.exists()) return null;
+                let docSnap = null;
+                if (window.__earlyStoreSnapPromise && window.__earlyStoreId === storeId) {
+                    const p = window.__earlyStoreSnapPromise;
+                    window.__earlyStoreSnapPromise = null;
+                    docSnap = await p;
+                }
+                if (!docSnap) {
+                    docSnap = await getDoc(doc(window.db, "stores", storeId));
+                }
+
+                if (!docSnap || !docSnap.exists()) return null;
 
                 const data = docSnap.data();
 
-                let resellerSuspended = false;
-                if (data.resellerId) {
-                    try {
-                        const resellerSnap = await getDoc(doc(window.db, "resellers", data.resellerId));
-                        if (resellerSnap.exists()) {
-                            const resObj = resellerSnap.data();
-                            const resIsLifetime = resObj.isLifetime === true || resObj.isLifetime === 'true' || resObj.plan === 'lifetime';
-                            const resExp = resObj.expiresAt ? (resObj.expiresAt.toDate ? resObj.expiresAt.toDate() : new Date(resObj.expiresAt)) : null;
-                            if (resObj.status === 'blocked' || (!resIsLifetime && resExp && !isNaN(resExp.getTime()) && new Date() > resExp)) {
-                                resellerSuspended = true;
-                            }
-                        }
-                    } catch (errRes) {
+                // Executa validação do revendedor E busca de chunks extras EM PARALELO
+                const resellerPromise = data.resellerId
+                    ? getDoc(doc(window.db, "resellers", data.resellerId)).catch(errRes => {
                         console.error("Erro ao validar parceiro-revendedor:", errRes);
-                    }
-                }
-                
-                // Lógica de Cliques e Reset Mensal
-                try {
-                    const { updateDoc, increment, doc } = window.firebaseUtils;
-                    const now = new Date();
-                    const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-                    const lastReset = data.lastResetMonth || '';
-                    
-                    const updateObj = {};
-                    const urlParams = new URLSearchParams(window.location.search);
-                    const vendorCode = urlParams.get('v');
-
-                    if (lastReset !== currentMonth) {
-                        // NOVO MÊS: Reset Geral
-                        console.log("Novo mês detectado. Zerando estatísticas...");
-                        updateObj.clicks = 1;
-                        updateObj.lastResetMonth = currentMonth;
-                        
-                        // Zera cliques de todos os vendedores e inicia o do vendedor atual em 1 (se houver)
-                        if (data.v && data.v.length > 0) {
-                            updateObj.v = data.v.map(v => ({
-                                ...v,
-                                clicks: (v.code === vendorCode) ? 1 : 0
-                            }));
-                        }
-                    } else {
-                        // MESMO MÊS: Incremento Normal
-                        updateObj.clicks = increment(1);
-                        
-                        if (vendorCode && data.v && data.v.length > 0) {
-                            const vendorIndex = data.v.findIndex(v => v.code === vendorCode);
-                            if (vendorIndex !== -1) {
-                                const newVendors = [...data.v];
-                                newVendors[vendorIndex].clicks = (newVendors[vendorIndex].clicks || 0) + 1;
-                                updateObj.v = newVendors;
-                            }
-                        }
-                    }
-                    
-                    const { doc: storeDoc } = window.firebaseUtils;
-                    await updateDoc(doc(window.db, "stores", storeId), updateObj);
-                    
-                    // Atualiza os dados locais para refletir a mudança imediata (opcional, estatística é vista no painel)
-                    if (updateObj.clicks) data.clicks = (lastReset !== currentMonth) ? 1 : (data.clicks || 0) + 1;
-                    if (updateObj.v) data.v = updateObj.v;
-                } catch (e) {
-                    console.error("Erro no controle de cliques:", e);
-                }
-
-                console.log("Dados do Catálogo:", data);
-                
-                const pColor = String(data.c || data.primaryColor || 'f97316').trim();
-                const sColor = String(data.b || data.secondaryColor || '0f172a').trim();
+                        return null;
+                    })
+                    : Promise.resolve(null);
 
                 let rawProducts = Array.isArray(data.p) && data.p.length > 0 ? [...data.p] : (Array.isArray(data.products) ? [...data.products] : (Array.isArray(data.produtos) ? [...data.produtos] : []));
+                const chunksCount = (data.p_extra_chunks && data.p_extra_chunks > 0) ? data.p_extra_chunks : 0;
+                const chunksPromise = chunksCount > 0
+                    ? Promise.all(
+                        Array.from({ length: chunksCount }, (_, idx) =>
+                            getDoc(doc(window.db, "stores", storeId, "catalog_chunks", "chunk_" + (idx + 1)))
+                        )
+                    ).catch(eChunk => {
+                        console.error("Erro ao carregar chunks extras do catálogo em loja.html:", eChunk);
+                        return [];
+                    })
+                    : Promise.resolve([]);
 
-                if (data.p_extra_chunks && data.p_extra_chunks > 0) {
+                // Dispara contagem de cliques em segundo plano (NÃO trava a exibição da loja)
+                (async () => {
                     try {
-                        const extraPromises = [];
-                        for (let c = 1; c <= data.p_extra_chunks; c++) {
-                            extraPromises.push(getDoc(doc(window.db, "stores", storeId, "catalog_chunks", "chunk_" + c)));
-                        }
-                        const extraSnaps = await Promise.all(extraPromises);
-                        extraSnaps.forEach(snap => {
-                            if (snap.exists()) {
-                                const cData = snap.data();
-                                if (cData && Array.isArray(cData.p)) {
-                                    rawProducts = rawProducts.concat(cData.p);
+                        const now = new Date();
+                        const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+                        const lastReset = data.lastResetMonth || '';
+                        const updateObj = {};
+                        const vendorCode = urlParams.get('v');
+
+                        if (lastReset !== currentMonth) {
+                            updateObj.clicks = 1;
+                            updateObj.lastResetMonth = currentMonth;
+                            if (data.v && data.v.length > 0) {
+                                updateObj.v = data.v.map(v => ({
+                                    ...v,
+                                    clicks: (v.code === vendorCode) ? 1 : 0
+                                }));
+                            }
+                        } else {
+                            updateObj.clicks = increment(1);
+                            if (vendorCode && data.v && data.v.length > 0) {
+                                const vendorIndex = data.v.findIndex(v => v.code === vendorCode);
+                                if (vendorIndex !== -1) {
+                                    const newVendors = [...data.v];
+                                    newVendors[vendorIndex].clicks = (newVendors[vendorIndex].clicks || 0) + 1;
+                                    updateObj.v = newVendors;
                                 }
                             }
-                        });
-                    } catch (eChunk) {
-                        console.error("Erro ao carregar chunks extras do catálogo em loja.html:", eChunk);
+                        }
+                        await updateDoc(doc(window.db, "stores", storeId), updateObj);
+                    } catch (e) {
+                        console.error("Erro no controle de cliques:", e);
+                    }
+                })();
+
+                const [resellerSnap, extraSnaps] = await Promise.all([resellerPromise, chunksPromise]);
+
+                let resellerSuspended = false;
+                if (resellerSnap && resellerSnap.exists()) {
+                    const resObj = resellerSnap.data();
+                    const resIsLifetime = resObj.isLifetime === true || resObj.isLifetime === 'true' || resObj.plan === 'lifetime';
+                    const resExp = resObj.expiresAt ? (resObj.expiresAt.toDate ? resObj.expiresAt.toDate() : new Date(resObj.expiresAt)) : null;
+                    if (resObj.status === 'blocked' || (!resIsLifetime && resExp && !isNaN(resExp.getTime()) && new Date() > resExp)) {
+                        resellerSuspended = true;
                     }
                 }
+
+                if (Array.isArray(extraSnaps) && extraSnaps.length > 0) {
+                    extraSnaps.forEach(snap => {
+                        if (snap && snap.exists()) {
+                            const cData = snap.data();
+                            if (cData && Array.isArray(cData.p)) {
+                                rawProducts = rawProducts.concat(cData.p);
+                            }
+                        }
+                    });
+                }
+
+                const pColor = String(data.c || data.primaryColor || 'f97316').trim();
+                const sColor = String(data.b || data.secondaryColor || '0f172a').trim();
 
                 const result = {
                     name: data.n || data.name || data.nome || 'Catálogo',
@@ -3776,7 +3807,7 @@
                         </div>
                     </div>
                 `;
-                lucide.createIcons();
+                if (window.lucide) lucide.createIcons();
                 return;
             }
 
@@ -3801,10 +3832,22 @@
             const logoHTML = storeData.logo ? `
                 <div class="relative z-20 mb-6 flex justify-center">
                     <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-full border-4 border-white dark:border-slate-900 bg-transparent overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.4)] ring-8 ring-white/20 transition-all duration-500 hover:scale-110 flex items-center justify-center">
-                        <img src="${proxyImg(storeData.logo)}" class="w-full h-full object-contain p-2" alt="Logo" onerror="window.handleImageError(this)">
+                        <img src="${proxyImg(storeData.logo)}" decoding="async" fetchpriority="high" class="w-full h-full object-contain p-2" alt="Logo" onerror="window.handleImageError(this)">
                     </div>
                 </div>
             ` : '';
+
+            if (!window.hydrateSwiper) {
+                window.hydrateSwiper = function(swiperId) {
+                    const s = document.getElementById(swiperId);
+                    if (!s || s.dataset.hydrated) return;
+                    s.dataset.hydrated = '1';
+                    s.querySelectorAll('img[data-lazy-src]').forEach(img => {
+                        img.src = img.dataset.lazySrc;
+                        img.removeAttribute('data-lazy-src');
+                    });
+                };
+            }
 
             let filteredProducts = (storeData.products || []).filter(p => p && p.available !== false);
             
@@ -3821,7 +3864,7 @@
                 ));
             }
 
-            const productsHTML = filteredProducts.length > 0 ? filteredProducts.map(p => {
+            const productsHTML = filteredProducts.length > 0 ? filteredProducts.map((p, pIdx) => {
                 const imageUrl = proxyImg(p.image);
                 const videoInfo = p.videoUrl ? getEmbedUrl(p.videoUrl) : null;
                 
@@ -3878,17 +3921,19 @@
                             </div>
                         ` : ''}
                         ${hasCardSwipe ? `
-                            <div id="${swiperId}" onscroll="updateDots('${swiperId}')" class="media-swiper absolute inset-0 flex overflow-x-auto snap-x snap-mandatory scroll-smooth w-full h-full">
+                            <div id="${swiperId}" onmouseenter="window.hydrateSwiper('${swiperId}')" ontouchstart="window.hydrateSwiper('${swiperId}')" onscroll="window.hydrateSwiper('${swiperId}'); updateDots('${swiperId}')" class="media-swiper absolute inset-0 flex overflow-x-auto snap-x snap-mandatory scroll-smooth w-full h-full">
                                 ${cardMedia.map((item, idx) => `
                                     <div class="snap-start flex-shrink-0 w-full h-full relative pointer-events-none">
-                                        ${item.type === 'image' ? `
-                                            <img src="${item.url}" class="absolute inset-0 w-full h-full object-contain" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
-                                        ` : `
+                                        ${item.type === 'image' ? (
+                                            idx === 0
+                                                ? `<img src="${item.url}" loading="${pIdx < 4 ? 'eager' : 'lazy'}" decoding="async" ${pIdx < 4 ? 'fetchpriority="high"' : ''} class="absolute inset-0 w-full h-full object-contain" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">`
+                                                : `<img data-lazy-src="${item.url}" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-contain" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">`
+                                        ) : `
                                             <div class="video-wrapper">
                                                 ${item.isDirect ? `
                                                     <video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(item.url) : item.url}" data-orig-src="${item.url}" preload="metadata" muted loop playsinline class="absolute inset-0 w-full h-full object-contain"></video>
                                                 ` : `
-                                                    <iframe src="${item.url}" frameborder="0" class="w-full h-full"></iframe>
+                                                    <iframe src="${item.url}" loading="lazy" frameborder="0" class="w-full h-full"></iframe>
                                                 `}
                                                 <div class="absolute bottom-2 right-2 bg-black/40 text-white px-2 py-1 rounded text-[8px] font-bold uppercase tracking-widest backdrop-blur-sm pointer-events-none">Vídeo</div>
                                             </div>
@@ -3898,12 +3943,12 @@
                             </div>
                             <!-- Controles do Swiper -->
                             <div class="absolute inset-y-0 left-0 flex items-center pl-2 z-30 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                <button onclick="event.stopPropagation(); const s = document.getElementById('${swiperId}'); s.scrollBy({left: -s.offsetWidth, behavior: 'smooth'})" class="p-2 bg-white/90 dark:bg-slate-800 shadow-xl rounded-full text-slate-800 dark:text-white active-scale transition-transform border border-slate-100 dark:border-slate-700">
+                                <button onclick="event.stopPropagation(); window.hydrateSwiper('${swiperId}'); const s = document.getElementById('${swiperId}'); s.scrollBy({left: -s.offsetWidth, behavior: 'smooth'})" class="p-2 bg-white/90 dark:bg-slate-800 shadow-xl rounded-full text-slate-800 dark:text-white active-scale transition-transform border border-slate-100 dark:border-slate-700">
                                     <i data-lucide="chevron-left" class="w-4 h-4"></i>
                                 </button>
                             </div>
                             <div class="absolute inset-y-0 right-0 flex items-center pr-2 z-30 opacity-0 group-hover/card:opacity-100 transition-opacity">
-                                <button onclick="event.stopPropagation(); const s = document.getElementById('${swiperId}'); s.scrollBy({left: s.offsetWidth, behavior: 'smooth'})" class="p-2 bg-white/90 dark:bg-slate-800 shadow-xl rounded-full text-slate-800 dark:text-white active-scale transition-transform border border-slate-100 dark:border-slate-700">
+                                <button onclick="event.stopPropagation(); window.hydrateSwiper('${swiperId}'); const s = document.getElementById('${swiperId}'); s.scrollBy({left: s.offsetWidth, behavior: 'smooth'})" class="p-2 bg-white/90 dark:bg-slate-800 shadow-xl rounded-full text-slate-800 dark:text-white active-scale transition-transform border border-slate-100 dark:border-slate-700">
                                     <i data-lucide="chevron-right" class="w-4 h-4"></i>
                                 </button>
                             </div>
@@ -3914,13 +3959,13 @@
                         ` : (cardMedia.length === 1 ? `
                             <div class="absolute inset-0 pointer-events-none">
                                 ${cardMedia[0].type === 'image' ? `
-                                    <img src="${cardMedia[0].url}" class="absolute inset-0 w-full h-full object-contain hover:scale-105 transition-transform duration-500" style="image-rendering: -webkit-optimize-contrast;" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                                    <img src="${cardMedia[0].url}" loading="${pIdx < 4 ? 'eager' : 'lazy'}" decoding="async" ${pIdx < 4 ? 'fetchpriority="high"' : ''} class="absolute inset-0 w-full h-full object-contain hover:scale-105 transition-transform duration-500" style="image-rendering: -webkit-optimize-contrast;" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
                                 ` : `
                                     <div class="video-wrapper h-full">
                                         ${cardMedia[0].isDirect ? `
                                             <video src="${window.getCachedVideoSrc ? window.getCachedVideoSrc(cardMedia[0].url) : cardMedia[0].url}" data-orig-src="${cardMedia[0].url}" preload="metadata" muted loop playsinline class="absolute inset-0 w-full h-full object-contain"></video>
                                         ` : `
-                                            <iframe src="${cardMedia[0].url}" frameborder="0" class="w-full h-full"></iframe>
+                                            <iframe src="${cardMedia[0].url}" loading="lazy" frameborder="0" class="w-full h-full"></iframe>
                                         `}
                                         <div class="absolute bottom-2 right-2 bg-black/40 text-white px-2 py-1 rounded text-[8px] font-bold uppercase tracking-widest backdrop-blur-sm">Vídeo</div>
                                     </div>
@@ -3997,7 +4042,7 @@
                                 const cursorClass = isClickable ? 'cursor-pointer' : 'cursor-default pointer-events-none';
                                 return `
                                 <div ${clickAction} class="snap-start flex-shrink-0 w-full h-full relative ${cursorClass} group/slide overflow-hidden">
-                                    <img src="${proxyImg(b.i)}" alt="Banner Promocional" class="w-full h-full object-fill group-hover/slide:scale-105 transition-transform duration-700 ease-out" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                                    <img src="${proxyImg(b.i)}" loading="${idx === 0 ? 'eager' : 'lazy'}" decoding="async" ${idx === 0 ? 'fetchpriority="high"' : ''} alt="Banner Promocional" class="w-full h-full object-fill group-hover/slide:scale-105 transition-transform duration-700 ease-out" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
                                     <div class="absolute inset-0 bg-gradient-to-t from-black/20 dark:from-black/45 via-transparent to-transparent"></div>
                                 </div>
                                 `;
@@ -4050,7 +4095,7 @@
                                 return `
                                 <div onclick="${featAction}" class="snap-start flex-shrink-0 w-[200px] sm:w-[240px] bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm hover:shadow-md transition-all group/feat cursor-pointer active-scale">
                                     <div class="relative aspect-square overflow-hidden rounded-t-2xl bg-slate-100 dark:bg-slate-900">
-                                        <img src="${proxyImg(p.image)}" class="absolute inset-0 w-full h-full object-contain p-2 group-hover/feat:scale-110 transition-transform duration-500" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                                        <img src="${proxyImg(p.image)}" loading="lazy" decoding="async" class="absolute inset-0 w-full h-full object-contain p-2 group-hover/feat:scale-110 transition-transform duration-500" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
                                         <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent"></div>
                                     </div>
                                     <div class="p-4">
@@ -5192,27 +5237,99 @@
             }
         });
 
-        window.onload = async () => {
-            // Aguarda o script do Lucide carregar se necessário
-            if (!window.lucide) {
-                await new Promise(r => setTimeout(r, 500));
+        function readFastStoreCache(storeId) {
+            if (!storeId) return null;
+            try {
+                const raw = localStorage.getItem('store_fast_cache_v1_' + storeId);
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.data || typeof parsed.savedAt !== 'number') return null;
+                // Cache válido para abertura instantânea (até 24h; sempre revalida no Firebase em paralelo)
+                if (Date.now() - parsed.savedAt > 24 * 60 * 60 * 1000) return null;
+                return parsed;
+            } catch (e) {
+                return null;
             }
-            
-            // Aguarda um pouco para o Firebase inicializar
+        }
+
+        function writeFastStoreCache(storeId, dataObj) {
+            if (!storeId || !dataObj) return;
+            try {
+                const payload = JSON.stringify({ savedAt: Date.now(), data: dataObj });
+                // Evita estourar localStorage em catálogos gigantes com muitas imagens base64
+                if (payload.length <= 1800000) {
+                    localStorage.setItem('store_fast_cache_v1_' + storeId, payload);
+                }
+            } catch (e) {}
+        }
+
+        async function bootStoreFast() {
+            if (window.__storeBootStarted) return;
+            window.__storeBootStarted = true;
+
+            const storeId = new URLSearchParams(window.location.search).get('id');
+            let cachedSnapshot = null;
+            let cachedSerialized = '';
+
+            // 1. Abertura instantânea se já visitou a loja antes (Stale-While-Revalidate)
+            if (storeId) {
+                const cached = readFastStoreCache(storeId);
+                if (cached && cached.data) {
+                    cachedSnapshot = cached.data;
+                    try { cachedSerialized = JSON.stringify(cachedSnapshot); } catch (e) {}
+                    storeData = cachedSnapshot;
+                    window.fullCatalog = storeData.products || [];
+                    window.loadCart();
+                    renderStore();
+                    updateCartUI();
+                    window.safeCreateIcons && window.safeCreateIcons();
+                }
+            }
+
+            // 2. Aguarda o módulo Firebase inicializar (normalmente já pronto)
             let attempts = 0;
-            while (!window.firebaseUtils && attempts < 50) {
-                await new Promise(r => setTimeout(r, 100));
+            while (!window.firebaseUtils && attempts < 80) {
+                await new Promise(r => setTimeout(r, 40));
                 attempts++;
             }
-            
-            storeData = await decodeData();
-            if (storeData) {
-                window.fullCatalog = storeData.products;
+
+            // 3. Busca dados atualizados do Firebase (em paralelo se já disparado no <head>)
+            const freshData = await decodeData();
+            if (freshData) {
+                writeFastStoreCache(storeId, freshData);
+                let freshSerialized = '';
+                try { freshSerialized = JSON.stringify(freshData); } catch (e) {}
+
+                const isModalOpen = !!document.querySelector('.modal.open, .cart-drawer.open');
+                if (!cachedSnapshot) {
+                    storeData = freshData;
+                    window.fullCatalog = storeData.products || [];
+                    window.loadCart();
+                    renderStore();
+                    updateCartUI();
+                    window.safeCreateIcons && window.safeCreateIcons();
+                } else if (freshSerialized !== cachedSerialized) {
+                    storeData = freshData;
+                    window.fullCatalog = storeData.products || [];
+                    if (!isModalOpen) {
+                        renderStore();
+                        updateCartUI();
+                        window.safeCreateIcons && window.safeCreateIcons();
+                    }
+                }
+            } else if (!cachedSnapshot) {
+                storeData = null;
+                window.loadCart();
+                renderStore();
+                updateCartUI();
             }
-            window.loadCart();
-            renderStore();
-            updateCartUI();
-        };
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', bootStoreFast);
+        } else {
+            bootStoreFast();
+        }
     </script>
     <!-- BANNER / BOTÃO FLUTUANTE DE NOTIFICAÇÕES PUSH -->
     <div id="push-notification-bar" class="fixed top-3 left-1/2 -translate-x-1/2 z-[990] w-[94%] max-w-md bg-slate-900/95 text-white border border-emerald-500/40 rounded-2xl shadow-2xl p-3.5 flex items-center justify-between gap-3 backdrop-blur-md transform -translate-y-24 transition-all duration-500 opacity-0 pointer-events-none">
@@ -6627,13 +6744,13 @@
                     <div class="max-w-2xl mx-auto px-4 mt-3 mb-2 w-full">
                         <div class="relative group/carousel overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs bg-slate-100 dark:bg-slate-800">
                             <div id="promo-carousel" class="flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide aspect-[16/7] sm:aspect-[2/1] select-none touch-pan-x w-full">
-                                ${validBanners.map(b => {
+                                ${validBanners.map((b, bIdx) => {
                                     const isClickable = b.al && b.al.trim() !== '' && !b.al.toLowerCase().includes('postimg') && !b.al.toLowerCase().includes('postimages');
                                     const clickAction = isClickable ? `onclick="window.open('${b.al.startsWith('http') ? b.al : 'https://' + b.al}', '_blank')"` : '';
                                     const cursorClass = isClickable ? 'cursor-pointer' : 'cursor-default';
                                     return `
                                     <div ${clickAction} class="snap-start flex-shrink-0 w-full h-full relative ${cursorClass} overflow-hidden">
-                                        <img src="${proxyImg(b.i)}" alt="Promoção ${safeCardapioHtml(storeData.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                                        <img src="${proxyImg(b.i)}" loading="${bIdx === 0 ? 'eager' : 'lazy'}" decoding="async" ${bIdx === 0 ? 'fetchpriority="high"' : ''} alt="Promoção ${safeCardapioHtml(storeData.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
                                     </div>`;
                                 }).join('')}
                             </div>
@@ -6657,7 +6774,7 @@
                 promoBannersHTML = `
                 <div class="max-w-2xl mx-auto px-4 mt-3 mb-2 w-full">
                     <div class="rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-800 shadow-xs bg-slate-100 dark:bg-slate-800 aspect-[16/7]">
-                        <img src="${proxyImg(storeData.bannerImage)}" alt="${safeCardapioHtml(storeData.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
+                        <img src="${proxyImg(storeData.bannerImage)}" decoding="async" fetchpriority="high" alt="${safeCardapioHtml(storeData.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">
                     </div>
                 </div>`;
             }
@@ -6907,7 +7024,7 @@
                                 return `
                                 <button type="button" onclick="window.openCardapioProductModal('${p.id}')" class="snap-start shrink-0 w-[136px] sm:w-[150px] text-left group cursor-pointer ${isOut ? 'opacity-60' : ''}">
                                     <div class="w-full aspect-square rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-100 dark:border-slate-800 relative">
-                                        ${p.image ? `<img src="${proxyImg(p.image)}" alt="${safeCardapioHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : `<div class="w-full h-full flex items-center justify-center text-slate-300"><i data-lucide="utensils" class="w-7 h-7"></i></div>`}
+                                        ${p.image ? `<img src="${proxyImg(p.image)}" loading="lazy" decoding="async" alt="${safeCardapioHtml(p.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : `<div class="w-full h-full flex items-center justify-center text-slate-300"><i data-lucide="utensils" class="w-7 h-7"></i></div>`}
                                     </div>
                                     <p class="text-xs sm:text-[13px] font-semibold text-slate-900 dark:text-white line-clamp-2 mt-2 leading-snug">${safeCardapioHtml(p.name)}</p>
                                     <p class="text-xs font-bold text-slate-900 dark:text-slate-100 mt-1 cardapio-tabular">${isOut ? '<span class="text-red-500">Esgotado</span>' : priceText}</p>
@@ -6934,7 +7051,7 @@
                 <section id="${sectionId}" data-cat-name="${safeCardapioHtml(catName)}" class="cardapio-cat-section scroll-mt-16 pt-5 pb-2">
                     <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-2">${safeCardapioHtml(catName)}</h2>
                     <div class="divide-y divide-slate-100 dark:divide-slate-800">
-                        ${items.map(p => {
+                        ${items.map((p, itemIdx) => {
                             const { badge, cleanDesc } = extractCardapioBadgeAndDesc(p.description);
                             const hasStock = p.stock !== null && p.stock !== undefined && p.stock !== '';
                             const stockNum = hasStock ? parseInt(p.stock, 10) : null;
@@ -6957,7 +7074,7 @@
                                     </div>
                                 </div>
                                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-800 border border-slate-100 dark:border-slate-700/60 shrink-0 flex items-center justify-center">
-                                    ${p.image ? `<img src="${proxyImg(p.image)}" alt="${safeCardapioHtml(p.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : `<i data-lucide="utensils" class="w-7 h-7 text-slate-300"></i>`}
+                                    ${p.image ? `<img src="${proxyImg(p.image)}" loading="${itemIdx < 4 ? 'eager' : 'lazy'}" decoding="async" alt="${safeCardapioHtml(p.name)}" class="w-full h-full object-cover" referrerpolicy="no-referrer" onerror="window.handleImageError(this)">` : `<i data-lucide="utensils" class="w-7 h-7 text-slate-300"></i>`}
                                 </div>
                             </div>
                             `;

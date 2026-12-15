@@ -7563,6 +7563,10 @@
         };
 
         window.getCardapioCheckoutReadinessText = function() {
+            const isDirectPanelFlow = storeData && storeData.orderFlow === 'panel';
+            if (!isDirectPanelFlow) {
+                return 'Tudo pronto para enviar no WhatsApp';
+            }
             const st = window.cardapioCheckoutState;
             const hasName = (st.customerName || '').trim().length >= 2;
             const hasPhone = (st.customerPhone || '').replace(/\D/g, '').length >= 10;
@@ -7690,8 +7694,9 @@
             }
             const discountedSubtotal = Math.max(0, subtotal - discountAmount);
 
+            const isDirectPanelFlow = storeData.orderFlow === 'panel';
             const hasZones = Array.isArray(storeData.shippingZones) && storeData.shippingZones.length > 0;
-            const shippingPrice = (st.deliveryMode === 'delivery' && selectedShippingZone) ? parseCardapioPrice(selectedShippingZone.price) : 0;
+            const shippingPrice = (isDirectPanelFlow && st.deliveryMode === 'delivery' && selectedShippingZone) ? parseCardapioPrice(selectedShippingZone.price) : 0;
             const grandTotal = discountedSubtotal + shippingPrice;
 
             const cardFeePercentage = storeData.cf ? parseFloat(storeData.cf) : 0;
@@ -7751,6 +7756,7 @@
                         <!-- 2. Upsell -->
                         ${upsellHTML}
 
+                        ${isDirectPanelFlow ? `
                         <!-- 3. Como você quer receber? -->
                         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-4">
                             <h3 class="text-sm font-bold text-slate-900 dark:text-white">Como você quer receber?</h3>
@@ -7857,6 +7863,7 @@
                                     class="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm text-slate-900 dark:text-white outline-none focus:border-slate-400">
                             </div>
                         </section>
+                        ` : ''}
 
                         <!-- 5. Pagamento -->
                         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 space-y-3">
@@ -7937,10 +7944,11 @@
                                 <span>Desconto</span>
                                 <span class="font-medium">- ${formatCurrency(discountAmount)}</span>
                             </div>` : ''}
+                            ${isDirectPanelFlow ? `
                             <div class="flex justify-between text-sm text-slate-600 dark:text-slate-400">
                                 <span>Taxa de entrega</span>
                                 <span class="font-medium text-slate-900 dark:text-white">${shippingFeeDisplay}</span>
-                            </div>
+                            </div>` : ''}
                             <div class="flex justify-between text-base font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-100 dark:border-slate-800">
                                 <span>Total</span>
                                 <span>${formatCurrency(finalTotal)}</span>
@@ -7954,7 +7962,7 @@
                             <span id="cardapio-checkout-hint" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[45%]">${safeCardapioHtml(window.getCardapioCheckoutReadinessText())}</span>
                             ${ohStatus.isOpen ? `
                             <button type="button" onclick="window.submitCardapioOrder()" class="flex-1 sm:flex-initial sm:min-w-[240px] py-3 px-4 rounded-xl text-white font-bold text-sm flex items-center justify-between gap-3 shadow-md active-scale cursor-pointer" style="background-color: ${accent}">
-                                <span>Enviar pedido</span>
+                                <span>${isDirectPanelFlow ? 'Enviar pedido' : 'Enviar no WhatsApp'}</span>
                                 <span class="cardapio-tabular">${formatCurrency(finalTotal)}</span>
                             </button>` : `
                             <button type="button" onclick="window.openOperatingHoursModal()" class="flex-1 sm:flex-initial py-3 px-4 rounded-xl bg-red-600 text-white font-bold text-sm text-center cursor-pointer">
@@ -7979,35 +7987,38 @@
             const st = window.cardapioCheckoutState;
             const urlParams = new URLSearchParams(window.location.search);
             const tableNum = urlParams.get('m');
-            const isDelivery = st.deliveryMode === 'delivery';
+            const isDirectPanelFlow = storeData.orderFlow === 'panel';
+            const isDelivery = isDirectPanelFlow && st.deliveryMode === 'delivery';
             const hasZones = Array.isArray(storeData.shippingZones) && storeData.shippingZones.length > 0;
 
-            if (isDelivery) {
-                if (!(st.street || '').trim() || !(st.number || '').trim()) {
-                    st.validationError = 'Por favor, informe a Rua e o Número para entrega.';
-                    window.renderCardapioCheckout();
-                    document.getElementById('cardapio-checkout-view').scrollTop = 0;
-                    return;
+            if (isDirectPanelFlow) {
+                if (isDelivery) {
+                    if (!(st.street || '').trim() || !(st.number || '').trim()) {
+                        st.validationError = 'Por favor, informe a Rua e o Número para entrega.';
+                        window.renderCardapioCheckout();
+                        document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                        return;
+                    }
+                    if (hasZones && !selectedShippingZone) {
+                        st.validationError = 'Por favor, selecione seu bairro para calcular a taxa de entrega.';
+                        window.renderCardapioCheckout();
+                        document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                        return;
+                    }
                 }
-                if (hasZones && !selectedShippingZone) {
-                    st.validationError = 'Por favor, selecione seu bairro para calcular a taxa de entrega.';
-                    window.renderCardapioCheckout();
-                    document.getElementById('cardapio-checkout-view').scrollTop = 0;
-                    return;
-                }
-            }
 
-            if (!(st.customerName || '').trim()) {
-                st.validationError = 'Por favor, informe seu Nome.';
-                window.renderCardapioCheckout();
-                document.getElementById('cardapio-checkout-view').scrollTop = 0;
-                return;
-            }
-            if ((st.customerPhone || '').replace(/\D/g, '').length < 10) {
-                st.validationError = 'Por favor, informe seu WhatsApp com DDD.';
-                window.renderCardapioCheckout();
-                document.getElementById('cardapio-checkout-view').scrollTop = 0;
-                return;
+                if (!(st.customerName || '').trim()) {
+                    st.validationError = 'Por favor, informe seu Nome.';
+                    window.renderCardapioCheckout();
+                    document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                    return;
+                }
+                if ((st.customerPhone || '').replace(/\D/g, '').length < 10) {
+                    st.validationError = 'Por favor, informe seu WhatsApp com DDD.';
+                    window.renderCardapioCheckout();
+                    document.getElementById('cardapio-checkout-view').scrollTop = 0;
+                    return;
+                }
             }
 
             for (const item of cart) {
@@ -8025,12 +8036,16 @@
             }
 
             st.validationError = '';
-            window.saveCardapioProfile();
+            if (isDirectPanelFlow) {
+                window.saveCardapioProfile();
+            }
 
             const orderNumStr = '#' + String(Math.floor(1000 + Math.random() * 9000));
             let message = `*Novo Pedido ${orderNumStr} - ${storeData.name}*\n`;
-            message += `*Cliente:* ${st.customerName.trim()}\n`;
-            message += `*WhatsApp:* ${st.customerPhone.trim()}\n`;
+            if (isDirectPanelFlow) {
+                message += `*Cliente:* ${st.customerName.trim()}\n`;
+                message += `*WhatsApp:* ${st.customerPhone.trim()}\n`;
+            }
             if (tableNum) message += `*Mesa:* ${tableNum}\n`;
 
             const vendorCode = urlParams.get('v');
@@ -8079,26 +8094,30 @@
             }
 
             let shippingPrice = 0;
-            let fullAddress = tableNum ? `Mesa ${tableNum}` : 'Retirada no Local / Balcão';
-            if (isDelivery) {
-                const parts = [
-                    `${st.street.trim()}, ${st.number.trim()}`,
-                    st.complement ? st.complement.trim() : '',
-                    st.neighborhood ? st.neighborhood.trim() : '',
-                    st.city ? st.city.trim() : '',
-                    st.cep ? `CEP ${st.cep.trim()}` : ''
-                ].filter(Boolean);
-                fullAddress = parts.join(' - ');
-                message += `\n\n*Tipo:* Entrega`;
-                message += `\n*Endereço:* ${fullAddress}`;
-                if (st.reference && st.reference.trim()) message += `\n*Referência:* ${st.reference.trim()}`;
-                if (selectedShippingZone) {
-                    shippingPrice = parseCardapioPrice(selectedShippingZone.price);
-                    message += `\n*Taxa de Entrega (${selectedShippingZone.neighborhood}):* ${formatCurrency(shippingPrice)}`;
-                    total += shippingPrice;
+            let fullAddress = tableNum ? `Mesa ${tableNum}` : (isDirectPanelFlow ? 'Retirada no Local / Balcão' : 'A combinar no WhatsApp');
+            if (isDirectPanelFlow) {
+                if (isDelivery) {
+                    const parts = [
+                        `${st.street.trim()}, ${st.number.trim()}`,
+                        st.complement ? st.complement.trim() : '',
+                        st.neighborhood ? st.neighborhood.trim() : '',
+                        st.city ? st.city.trim() : '',
+                        st.cep ? `CEP ${st.cep.trim()}` : ''
+                    ].filter(Boolean);
+                    fullAddress = parts.join(' - ');
+                    message += `\n\n*Tipo:* Entrega`;
+                    message += `\n*Endereço:* ${fullAddress}`;
+                    if (st.reference && st.reference.trim()) message += `\n*Referência:* ${st.reference.trim()}`;
+                    if (selectedShippingZone) {
+                        shippingPrice = parseCardapioPrice(selectedShippingZone.price);
+                        message += `\n*Taxa de Entrega (${selectedShippingZone.neighborhood}):* ${formatCurrency(shippingPrice)}`;
+                        total += shippingPrice;
+                    }
+                } else {
+                    message += `\n\n*Tipo:* ${tableNum ? `Atendimento na Mesa ${tableNum}` : 'Retirada no Local'}`;
                 }
-            } else {
-                message += `\n\n*Tipo:* ${tableNum ? `Atendimento na Mesa ${tableNum}` : 'Retirada no Local'}`;
+            } else if (tableNum) {
+                message += `\n\n*Tipo:* Atendimento na Mesa ${tableNum}`;
             }
 
             const cardFeePercentage = storeData.cf ? parseFloat(storeData.cf) : 0;
@@ -8115,7 +8134,7 @@
                 message += `\n*Pagamento:* Dinheiro`;
                 message += window.cashChangeValue && window.cashChangeValue.trim() ? ` (Troco para: ${window.cashChangeValue.trim()})` : ` (Sem troco)`;
             } else {
-                message += `\n*Pagamento:* Cartão na entrega`;
+                message += `\n*Pagamento:* Cartão`;
             }
 
             if (st.orderNotes && st.orderNotes.trim()) {
@@ -8129,7 +8148,6 @@
 
             const currentStoreId = urlParams.get('id') || urlParams.get('s') || window.currentStoreSlug || (storeData && storeData.slug) || (storeData.whatsapp || '').replace(/\D/g, '');
             const cleanOrderNum = orderNumStr.replace('#', '').trim();
-            const isDirectPanelFlow = storeData.orderFlow === 'panel';
 
             let createdOrderId = '';
             let orderRef = null;
@@ -8157,11 +8175,11 @@
                 pixConfirmed: false,
                 orderNumber: orderNumStr,
                 vendorCode: vendorCode || '',
-                customerName: st.customerName.trim(),
-                customerPhone: st.customerPhone.trim(),
-                customerAddress: fullAddress + (st.reference ? ` (Ref: ${st.reference.trim()})` : ''),
-                shippingType: isDelivery ? 'delivery' : 'pickup',
-                shippingNeighborhood: isDelivery ? (selectedShippingZone ? selectedShippingZone.neighborhood : (st.neighborhood || '')) : '',
+                customerName: isDirectPanelFlow ? st.customerName.trim() : 'Cliente Online',
+                customerPhone: isDirectPanelFlow ? st.customerPhone.trim() : '',
+                customerAddress: isDirectPanelFlow ? (fullAddress + (st.reference ? ` (Ref: ${st.reference.trim()})` : '')) : fullAddress,
+                shippingType: isDirectPanelFlow ? (isDelivery ? 'delivery' : 'pickup') : 'pickup',
+                shippingNeighborhood: (isDirectPanelFlow && isDelivery) ? (selectedShippingZone ? selectedShippingZone.neighborhood : (st.neighborhood || '')) : '',
                 shippingPrice: shippingPrice,
                 items: itemsList,
                 orderObservation: (st.orderNotes || '').trim(),

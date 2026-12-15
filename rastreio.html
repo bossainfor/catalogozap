@@ -87,7 +87,7 @@
             </div>
 
             <div class="flex items-center gap-2">
-                <a id="btn-back-to-store" href="javascript:history.back()" class="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl border border-slate-800 transition-all flex items-center gap-1.5 text-xs font-bold" title="Voltar ao cardápio">
+                <a id="btn-back-to-store" href="javascript:history.back()" class="p-2 bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white rounded-xl border border-slate-800 transition-all flex items-center gap-1.5 text-xs font-bold" title="Voltar para a loja">
                     <i data-lucide="arrow-left" class="w-4 h-4"></i>
                     <span class="hidden sm:inline">Loja</span>
                 </a>
@@ -106,7 +106,7 @@
         <div id="search-order-box" class="hidden bg-slate-950 p-5 rounded-3xl border border-slate-800 shadow-xl space-y-3">
             <div class="text-center space-y-1">
                 <h2 class="font-black text-base text-white">Rastreie seu Pedido</h2>
-                <p class="text-xs text-slate-400">Digite o número do seu pedido para acompanhar o preparo e a entrega.</p>
+                <p class="text-xs text-slate-400">Digite o número do seu pedido para acompanhar o andamento em tempo real.</p>
             </div>
             <div class="flex gap-2">
                 <input type="text" id="manual-order-input" placeholder="Ex: #1024 ou 1024" class="flex-1 px-4 py-3 bg-slate-900 border border-slate-800 rounded-2xl text-sm font-bold text-white placeholder:text-slate-500 outline-none focus:border-orange-500 font-mono">
@@ -123,7 +123,7 @@
                 <i data-lucide="loader-2" class="w-6 h-6"></i>
             </div>
             <div>
-                <h3 class="font-black text-base text-white">Conectando ao restaurante...</h3>
+                <h3 class="font-black text-base text-white">Conectando ao estabelecimento...</h3>
                 <p class="text-xs text-slate-400 mt-1">Carregando status do seu pedido em tempo real.</p>
             </div>
         </div>
@@ -289,22 +289,22 @@
             <!-- DETALHES DA ENTREGA E ENDEREÇO -->
             <div class="bg-slate-950 p-5 rounded-3xl border border-slate-800 shadow-xl space-y-3">
                 <h3 class="font-black text-xs uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                    <i data-lucide="map-pin" class="w-4 h-4 text-orange-500"></i>
-                    <span>Informações de Entrega / Retirada</span>
+                    <i id="shipping-section-icon" data-lucide="map-pin" class="w-4 h-4 text-orange-500"></i>
+                    <span id="shipping-section-title">Informações de Entrega / Retirada</span>
                 </h3>
 
                 <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800 space-y-2">
                     <div class="flex items-start justify-between gap-2">
                         <div>
-                            <span class="text-[10px] uppercase font-bold text-slate-500 block">Tipo de Envio</span>
-                            <span id="delivery-type-label" class="font-black text-sm text-white">🛵 Entrega no Endereço (Delivery)</span>
+                            <span id="shipping-type-field-label" class="text-[10px] uppercase font-bold text-slate-500 block">Tipo de Envio</span>
+                            <span id="delivery-type-label" class="font-black text-sm text-white">Entrega</span>
                         </div>
-                        <span id="delivery-price-label" class="font-mono font-bold text-xs text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-lg">Frete R$ 0,00</span>
+                        <span id="delivery-price-label" class="font-mono font-bold text-xs text-orange-400 bg-orange-500/10 px-2 py-0.5 rounded-lg">Grátis</span>
                     </div>
 
                     <div class="pt-2 border-t border-slate-800/80">
-                        <span class="text-[10px] uppercase font-bold text-slate-500 block">Local de Destino</span>
-                        <p id="delivery-address-label" class="text-xs font-semibold text-slate-200 mt-0.5">Retirada no Local / Balcão</p>
+                        <span id="shipping-dest-field-label" class="text-[10px] uppercase font-bold text-slate-500 block">Local de Destino</span>
+                        <p id="delivery-address-label" class="text-xs font-semibold text-slate-200 mt-0.5">-</p>
                     </div>
 
                     <div id="customer-phone-row" class="hidden pt-2 border-t border-slate-800/80">
@@ -319,7 +319,7 @@
                 <div class="flex items-center justify-between">
                     <h3 class="font-black text-xs uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
                         <i data-lucide="shopping-bag" class="w-4 h-4 text-orange-500"></i>
-                        <span>Itens do Pedido</span>
+                        <span id="items-section-title">Itens do Pedido</span>
                     </h3>
                     <span id="items-count-badge" class="px-2 py-0.5 bg-slate-900 text-slate-300 rounded-lg text-[10px] font-bold">0 itens</span>
                 </div>
@@ -372,7 +372,7 @@
                 </button>
                 <a id="btn-order-again" href="loja.html" class="w-full py-3 bg-slate-950 hover:bg-slate-900 text-slate-300 hover:text-white rounded-2xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-slate-800 transition-all">
                     <i data-lucide="shopping-cart" class="w-4 h-4"></i>
-                    <span>Fazer Novo Pedido</span>
+                    <span id="btn-order-again-label">Fazer Novo Pedido</span>
                 </a>
             </div>
 
@@ -382,7 +382,7 @@
 
     <!-- FOOTER SIMPLES -->
     <footer class="mt-auto py-4 text-center text-[10px] text-slate-600 border-t border-slate-800/60">
-        <p>Acompanhamento de Pedidos • Bossa Catálogo & Delivery</p>
+        <p id="footer-subtitle">Acompanhamento de Pedidos em Tempo Real</p>
     </footer>
 
     <!-- SCRIPT DE RASTREAMENTO EM TEMPO REAL -->
@@ -517,6 +517,226 @@
             }
             startOrderTracking(val.trim());
         };
+
+        function getResolvedStoreNiche(order) {
+            return (
+                window.storeData?.t ||
+                window.storeData?.type ||
+                order?.storeType ||
+                window.currentOrder?.storeType ||
+                'loja'
+            ).toLowerCase();
+        }
+
+        function getNicheTrackingProfile(niche, isDelivery) {
+            const key = String(niche || 'loja').toLowerCase();
+
+            // 1. Alimentação (Cardápio / Restaurante / Açougue)
+            if (key === 'cardapio' || key === 'acougue') {
+                return {
+                    category: 'food',
+                    step1Label: 'Recebido',
+                    step2Label: 'Preparo',
+                    step3Label: isDelivery ? 'A Caminho' : 'Pronto Retirar',
+                    step4Label: isDelivery ? 'Entregue' : 'Retirado',
+                    step2Icon: 'chef-hat',
+                    step3Icon: isDelivery ? 'bike' : 'package-check',
+                    badgeText: isDelivery ? '🛵 Entrega' : '🏪 Retirada no Balcão',
+                    shippingSectionTitle: 'Informações de Entrega / Retirada',
+                    shippingTypeField: 'Tipo de Envio',
+                    shippingDestField: 'Local de Destino',
+                    deliveryTypeLabel: isDelivery ? '🛵 Entrega no Endereço (Delivery)' : '🏪 Retirada no Local / Balcão',
+                    freeShipLabel: 'Grátis / Balcão',
+                    pickupAddressFallback: 'Retirada no Local da Loja',
+                    itemsSectionTitle: 'Itens do Pedido',
+                    orderAgainLabel: 'Fazer Novo Pedido',
+                    footerText: 'Acompanhamento de Pedidos • Cardápio & Delivery',
+                    statuses: {
+                        pending: {
+                            icon: 'clock',
+                            title: '1. Pedido Recebido',
+                            desc: 'Seu pedido foi registrado no sistema e aguarda a confirmação da equipe.'
+                        },
+                        preparing: {
+                            icon: 'chef-hat',
+                            title: '2. Em Preparo!',
+                            desc: 'A equipe já aceitou seu pedido e está preparando tudo com muito capricho!'
+                        },
+                        ready: {
+                            icon: isDelivery ? 'bike' : 'package-check',
+                            title: isDelivery ? '3. Saiu para Entrega! 🛵💨' : '3. Pronto para Retirada! 🏪',
+                            desc: isDelivery
+                                ? 'O entregador já retirou seu pacote e está a caminho do seu endereço!'
+                                : 'Seu pedido já está embalado e pronto no balcão da loja para você retirar!'
+                        },
+                        completed: {
+                            icon: 'check-circle-2',
+                            title: isDelivery ? '4. Pedido Entregue! ⭐' : '4. Pedido Retirado! ⭐',
+                            desc: 'Seu pedido foi finalizado com sucesso! Muito obrigado pela preferência.'
+                        },
+                        cancelled: {
+                            icon: 'x-circle',
+                            title: 'Pedido Cancelado / Recusado',
+                            desc: 'Este pedido foi cancelado ou não pôde ser atendido no momento. Entre em contato com a loja.'
+                        }
+                    }
+                };
+            }
+
+            // 2. Serviços Gerais / Produtora / Portfólio
+            if (key === 'servicos' || key === 'portfolio') {
+                return {
+                    category: 'services',
+                    step1Label: 'Recebido',
+                    step2Label: 'Produção',
+                    step3Label: isDelivery ? 'Enviando' : 'Finalizado',
+                    step4Label: 'Concluído',
+                    step2Icon: 'briefcase',
+                    step3Icon: isDelivery ? 'send' : 'sparkles',
+                    badgeText: isDelivery ? '📍 Atendimento / Envio' : '💻 Digital / Presencial',
+                    shippingSectionTitle: 'Detalhes do Atendimento / Entrega',
+                    shippingTypeField: 'Modalidade',
+                    shippingDestField: 'Local / Canal de Entrega',
+                    deliveryTypeLabel: isDelivery ? '📍 Atendimento / Envio no Endereço' : '💻 Entrega Digital / Presencial',
+                    freeShipLabel: 'Sem Taxa Adicional',
+                    pickupAddressFallback: 'Combinado no Atendimento / Digital',
+                    itemsSectionTitle: 'Serviços / Itens Solicitados',
+                    orderAgainLabel: 'Ver Mais Serviços / Catálogo',
+                    footerText: 'Acompanhamento em Tempo Real • Serviços & Catálogo',
+                    statuses: {
+                        pending: {
+                            icon: 'clock',
+                            title: '1. Solicitação Recebida',
+                            desc: 'Sua solicitação foi registrada e aguarda confirmação para início do atendimento.'
+                        },
+                        preparing: {
+                            icon: 'briefcase',
+                            title: '2. Em Produção / Andamento!',
+                            desc: 'Nossa equipe já iniciou o desenvolvimento e preparo do seu pedido.'
+                        },
+                        ready: {
+                            icon: isDelivery ? 'send' : 'sparkles',
+                            title: isDelivery ? '3. Pronto e Em Envio!' : '3. Serviço Pronto / Disponível! ✨',
+                            desc: isDelivery
+                                ? 'Seu serviço/material foi finalizado e já está sendo encaminhado para você!'
+                                : 'Seu serviço ou material está finalizado! Entre em contato ou acesse conforme combinado.'
+                        },
+                        completed: {
+                            icon: 'check-circle-2',
+                            title: '4. Serviço Concluído! ⭐',
+                            desc: 'Atendimento finalizado com sucesso! Muito obrigado pela confiança.'
+                        },
+                        cancelled: {
+                            icon: 'x-circle',
+                            title: 'Solicitação Cancelada',
+                            desc: 'Esta solicitação foi cancelada. Caso tenha dúvidas, fale com a equipe pelo WhatsApp.'
+                        }
+                    }
+                };
+            }
+
+            // 3. Agendamento / Beleza / Saúde (Salão, Barbearia, Clínica)
+            if (key === 'salao' || key === 'barbearia' || key === 'clinica') {
+                return {
+                    category: 'booking',
+                    step1Label: 'Recebido',
+                    step2Label: 'Confirmado',
+                    step3Label: isDelivery ? 'A Caminho' : 'Pronto',
+                    step4Label: 'Concluído',
+                    step2Icon: 'calendar-check',
+                    step3Icon: isDelivery ? 'car' : 'sparkles',
+                    badgeText: isDelivery ? '🚗 Em Domicílio' : '📍 No Local',
+                    shippingSectionTitle: 'Informações do Atendimento',
+                    shippingTypeField: 'Tipo de Atendimento',
+                    shippingDestField: 'Local do Atendimento',
+                    deliveryTypeLabel: isDelivery ? '🚗 Atendimento em Domicílio' : '📍 Atendimento no Local',
+                    freeShipLabel: 'Sem Taxa de Deslocamento',
+                    pickupAddressFallback: 'Atendimento no Local',
+                    itemsSectionTitle: 'Serviços / Itens Selecionados',
+                    orderAgainLabel: 'Novo Agendamento / Pedido',
+                    footerText: 'Acompanhamento em Tempo Real • Agenda & Atendimento',
+                    statuses: {
+                        pending: {
+                            icon: 'clock',
+                            title: '1. Solicitação Recebida',
+                            desc: 'Seu pedido de atendimento foi registrado e aguarda confirmação.'
+                        },
+                        preparing: {
+                            icon: 'calendar-check',
+                            title: '2. Atendimento Confirmado!',
+                            desc: 'Tudo confirmado! Nossa equipe está preparando seu atendimento.'
+                        },
+                        ready: {
+                            icon: isDelivery ? 'car' : 'sparkles',
+                            title: isDelivery ? '3. Profissional a Caminho!' : '3. Pronto para Atendimento! ✨',
+                            desc: isDelivery
+                                ? 'O profissional já saiu para realizar o atendimento no seu endereço!'
+                                : 'Está tudo pronto! Aguardamos você no local combinado.'
+                        },
+                        completed: {
+                            icon: 'check-circle-2',
+                            title: '4. Atendimento Concluído! ⭐',
+                            desc: 'Atendimento finalizado com sucesso! Muito obrigado pela preferência.'
+                        },
+                        cancelled: {
+                            icon: 'x-circle',
+                            title: 'Atendimento Cancelado',
+                            desc: 'Este atendimento foi cancelado. Entre em contato pelo WhatsApp para reagendar.'
+                        }
+                    }
+                };
+            }
+
+            // 4. Padrão Loja Online / Varejo / Afiliados ('loja', 'afiliados')
+            return {
+                category: 'ecommerce',
+                step1Label: 'Confirmado',
+                step2Label: 'Separando',
+                step3Label: isDelivery ? 'Enviado' : 'Pronto Loja',
+                step4Label: isDelivery ? 'Entregue' : 'Retirado',
+                step2Icon: 'package',
+                step3Icon: isDelivery ? 'truck' : 'shopping-bag',
+                badgeText: isDelivery ? '📦 Envio / Entrega' : '🏬 Retirada na Loja',
+                shippingSectionTitle: 'Informações de Envio / Retirada',
+                shippingTypeField: 'Modalidade de Entrega',
+                shippingDestField: 'Endereço / Local de Retirada',
+                deliveryTypeLabel: isDelivery ? '📦 Envio para o Endereço' : '🏬 Retirada na Loja',
+                freeShipLabel: isDelivery ? 'Frete Grátis' : 'Retirada Grátis',
+                pickupAddressFallback: 'Retirada na Loja Física',
+                itemsSectionTitle: 'Produtos do Pedido',
+                orderAgainLabel: 'Voltar para a Loja',
+                footerText: 'Acompanhamento de Pedidos • Loja Online',
+                statuses: {
+                    pending: {
+                        icon: 'clock',
+                        title: '1. Pedido Recebido',
+                        desc: 'Seu pedido foi registrado e aguarda a confirmação da loja.'
+                    },
+                    preparing: {
+                        icon: 'package',
+                        title: '2. Em Separação!',
+                        desc: 'A equipe já confirmou e está separando e embalando os produtos do seu pedido.'
+                    },
+                    ready: {
+                        icon: isDelivery ? 'truck' : 'shopping-bag',
+                        title: isDelivery ? '3. Pedido Enviado! 📦' : '3. Pronto para Retirada na Loja! 🛍️',
+                        desc: isDelivery
+                            ? 'Seu pedido já foi despachado e está a caminho do seu endereço!'
+                            : 'Seu pedido já está embalado e disponível para retirada na loja!'
+                    },
+                    completed: {
+                        icon: 'check-circle-2',
+                        title: isDelivery ? '4. Pedido Entregue! ⭐' : '4. Pedido Retirado! ⭐',
+                        desc: 'Compra finalizada com sucesso! Muito obrigado por comprar conosco.'
+                    },
+                    cancelled: {
+                        icon: 'x-circle',
+                        title: 'Pedido Cancelado / Recusado',
+                        desc: 'Este pedido foi cancelado ou não pôde ser processado. Entre em contato com a loja.'
+                    }
+                }
+            };
+        }
 
         async function loadStoreInfo(storeId) {
             try {
@@ -678,7 +898,10 @@
             document.getElementById('order-badge-number').innerText = orderNum;
 
             const isDelivery = order.shippingType === 'delivery' || !!order.shippingNeighborhood;
-            document.getElementById('order-badge-type').innerHTML = isDelivery ? '🛵 Entrega' : '🏪 Retirada no Balcão';
+            const niche = getResolvedStoreNiche(order);
+            const profile = getNicheTrackingProfile(niche, isDelivery);
+
+            document.getElementById('order-badge-type').innerHTML = profile.badgeText;
             document.getElementById('order-badge-type').className = isDelivery ? 
                 'px-2.5 py-1 bg-orange-500/20 text-orange-400 border border-orange-500/30 rounded-xl text-[10px] font-black uppercase tracking-wider' :
                 'px-2.5 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-xl text-[10px] font-black uppercase tracking-wider';
@@ -687,22 +910,40 @@
             document.getElementById('order-time-label').innerText = `Pedido enviado ${timeAgo}`;
             document.getElementById('order-total-header').innerText = formatCurrency(order.total);
 
+            // Textos da seção adaptados ao nicho
+            const shipSectionTitle = document.getElementById('shipping-section-title');
+            if (shipSectionTitle) shipSectionTitle.innerText = profile.shippingSectionTitle;
+            const shipTypeField = document.getElementById('shipping-type-field-label');
+            if (shipTypeField) shipTypeField.innerText = profile.shippingTypeField;
+            const shipDestField = document.getElementById('shipping-dest-field-label');
+            if (shipDestField) shipDestField.innerText = profile.shippingDestField;
+            const itemsTitle = document.getElementById('items-section-title');
+            if (itemsTitle) itemsTitle.innerText = profile.itemsSectionTitle;
+            const orderAgainLabel = document.getElementById('btn-order-again-label');
+            if (orderAgainLabel) orderAgainLabel.innerText = profile.orderAgainLabel;
+            const footerSubtitle = document.getElementById('footer-subtitle');
+            if (footerSubtitle) footerSubtitle.innerText = profile.footerText;
+
             // ATUALIZAÇÃO DO STATUS E PROGRESS BAR
             const status = (order.status || 'pending').toLowerCase();
-            updateStatusVisuals(status, isDelivery);
+            updateStatusVisuals(status, isDelivery, profile);
 
-            // Informações de Entrega
-            document.getElementById('delivery-type-label').innerText = isDelivery ? '🛵 Entrega no Endereço (Delivery)' : '🏪 Retirada no Local / Balcão';
+            // Informações de Entrega / Atendimento
+            document.getElementById('delivery-type-label').innerText = profile.deliveryTypeLabel;
             
             const shipPrice = typeof order.shippingPrice === 'number' ? order.shippingPrice : parseFloat(String(order.shippingPrice || '0').replace(',', '.'));
             if (!isNaN(shipPrice) && shipPrice > 0) {
                 document.getElementById('delivery-price-label').innerText = `Frete ${formatCurrency(shipPrice)}`;
                 document.getElementById('delivery-price-label').classList.remove('hidden');
             } else {
-                document.getElementById('delivery-price-label').innerText = 'Grátis / Balcão';
+                document.getElementById('delivery-price-label').innerText = profile.freeShipLabel;
             }
 
-            document.getElementById('delivery-address-label').innerText = order.customerAddress || (order.shippingNeighborhood ? `Bairro ${order.shippingNeighborhood}` : 'Retirada no Local da Loja');
+            const rawAddr = (order.customerAddress || '').trim();
+            const isDefaultPickupText = !rawAddr || rawAddr === 'Retirada no Local / Balcão' || rawAddr === 'Retirada no Local';
+            document.getElementById('delivery-address-label').innerText = !isDefaultPickupText
+                ? rawAddr
+                : (order.shippingNeighborhood ? `Bairro ${order.shippingNeighborhood}` : profile.pickupAddressFallback);
 
             if (order.customerPhone) {
                 document.getElementById('customer-phone-row').classList.remove('hidden');
@@ -988,7 +1229,8 @@
             }
         };
 
-        function updateStatusVisuals(status, isDelivery) {
+        function updateStatusVisuals(status, isDelivery, profile) {
+            const p = profile || getNicheTrackingProfile(getResolvedStoreNiche(), isDelivery);
             const heroBanner = document.getElementById('status-hero-banner');
             const heroIconBox = document.getElementById('status-hero-icon-box');
             const heroIcon = document.getElementById('status-hero-icon');
@@ -1006,8 +1248,15 @@
             const label3 = document.getElementById('step-label-3');
             const label4 = document.getElementById('step-label-4');
 
-            label3.innerText = isDelivery ? 'A Caminho' : 'Pronto Retirar';
-            label4.innerText = isDelivery ? 'Entregue' : 'Retirado';
+            label1.innerText = p.step1Label;
+            label2.innerText = p.step2Label;
+            label3.innerText = p.step3Label;
+            label4.innerText = p.step4Label;
+
+            dot1.innerHTML = `<i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>`;
+            dot2.innerHTML = `<i data-lucide="${p.step2Icon}" class="w-4 h-4"></i>`;
+            dot3.innerHTML = `<i data-lucide="${p.step3Icon}" class="w-4 h-4"></i>`;
+            dot4.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4"></i>`;
 
             // Reseta classes base
             [dot1, dot2, dot3, dot4].forEach(d => {
@@ -1018,24 +1267,26 @@
             });
 
             if (status === 'pending') {
+                const st = p.statuses.pending;
                 heroBanner.className = "p-4 rounded-2xl bg-gradient-to-r from-yellow-950/60 via-slate-900 to-slate-900 border border-yellow-500/40 flex items-center gap-3.5 transition-all";
                 heroIconBox.className = "w-12 h-12 rounded-2xl bg-yellow-500 text-slate-950 flex items-center justify-center shrink-0 font-bold shadow-lg pulse-ring";
-                heroIcon.setAttribute('data-lucide', 'clock');
-                heroTitle.innerText = "1. Pedido Recebido";
+                heroIcon.setAttribute('data-lucide', st.icon);
+                heroTitle.innerText = st.title;
                 heroTitle.className = "font-black text-sm text-yellow-300 uppercase tracking-wide leading-tight";
-                heroDesc.innerText = "Seu pedido foi registrado no sistema e aguarda a confirmação da equipe.";
+                heroDesc.innerText = st.desc;
                 progressBar.style.width = "0%";
 
                 dot1.className = "w-8 h-8 rounded-full bg-yellow-400 text-slate-950 font-black text-xs flex items-center justify-center border-4 border-slate-950 shadow-md scale-110";
                 label1.className = "text-[10px] font-black uppercase tracking-wider text-yellow-300 mt-1.5 text-center";
 
             } else if (status === 'preparing') {
+                const st = p.statuses.preparing;
                 heroBanner.className = "p-4 rounded-2xl bg-gradient-to-r from-blue-950/60 via-slate-900 to-slate-900 border border-blue-500/40 flex items-center gap-3.5 transition-all";
                 heroIconBox.className = "w-12 h-12 rounded-2xl bg-blue-500 text-white flex items-center justify-center shrink-0 font-bold shadow-lg pulse-ring";
-                heroIcon.setAttribute('data-lucide', 'chef-hat');
-                heroTitle.innerText = "2. Em Preparo!";
+                heroIcon.setAttribute('data-lucide', st.icon);
+                heroTitle.innerText = st.title;
                 heroTitle.className = "font-black text-sm text-blue-300 uppercase tracking-wide leading-tight";
-                heroDesc.innerText = "A equipe já aceitou seu pedido e está preparando tudo com muito capricho!";
+                heroDesc.innerText = st.desc;
                 progressBar.style.width = "33%";
 
                 dot1.className = "w-8 h-8 rounded-full bg-emerald-500 text-white font-black text-xs flex items-center justify-center border-4 border-slate-950 shadow-md";
@@ -1045,14 +1296,13 @@
                 label2.className = "text-[10px] font-black uppercase tracking-wider text-blue-300 mt-1.5 text-center";
 
             } else if (status === 'ready') {
+                const st = p.statuses.ready;
                 heroBanner.className = "p-4 rounded-2xl bg-gradient-to-r from-purple-950/60 via-slate-900 to-slate-900 border border-purple-500/40 flex items-center gap-3.5 transition-all";
                 heroIconBox.className = "w-12 h-12 rounded-2xl bg-purple-500 text-white flex items-center justify-center shrink-0 font-bold shadow-lg pulse-ring";
-                heroIcon.setAttribute('data-lucide', isDelivery ? 'bike' : 'package-check');
-                heroTitle.innerText = isDelivery ? "3. Saiu para Entrega! 🛵💨" : "3. Pronto para Retirada! 🏪";
+                heroIcon.setAttribute('data-lucide', st.icon);
+                heroTitle.innerText = st.title;
                 heroTitle.className = "font-black text-sm text-purple-300 uppercase tracking-wide leading-tight";
-                heroDesc.innerText = isDelivery ? 
-                    "O entregador já retirou seu pacote e está a caminho do seu endereço!" :
-                    "Seu pedido já está embalado e pronto no balcão da loja para você retirar!";
+                heroDesc.innerText = st.desc;
                 progressBar.style.width = "66%";
 
                 dot1.className = "w-8 h-8 rounded-full bg-emerald-500 text-white font-black text-xs flex items-center justify-center border-4 border-slate-950 shadow-md";
@@ -1064,12 +1314,13 @@
                 label3.className = "text-[10px] font-black uppercase tracking-wider text-purple-300 mt-1.5 text-center";
 
             } else if (status === 'completed') {
+                const st = p.statuses.completed;
                 heroBanner.className = "p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-slate-900 to-slate-900 border border-emerald-500/40 flex items-center gap-3.5 transition-all";
                 heroIconBox.className = "w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center shrink-0 font-bold shadow-lg";
-                heroIcon.setAttribute('data-lucide', 'check-circle-2');
-                heroTitle.innerText = isDelivery ? "4. Pedido Entregue! ⭐" : "4. Pedido Retirado! ⭐";
+                heroIcon.setAttribute('data-lucide', st.icon);
+                heroTitle.innerText = st.title;
                 heroTitle.className = "font-black text-sm text-emerald-300 uppercase tracking-wide leading-tight";
-                heroDesc.innerText = "Seu pedido foi finalizado com sucesso! Muito obrigado pela preferência.";
+                heroDesc.innerText = st.desc;
                 progressBar.style.width = "100%";
 
                 [dot1, dot2, dot3, dot4].forEach(d => {
@@ -1081,12 +1332,13 @@
                 label4.className = "text-[10px] font-black uppercase tracking-wider text-emerald-300 mt-1.5 text-center scale-105";
 
             } else if (status === 'cancelled') {
+                const st = p.statuses.cancelled;
                 heroBanner.className = "p-4 rounded-2xl bg-gradient-to-r from-red-950/60 via-slate-900 to-slate-900 border border-red-500/40 flex items-center gap-3.5 transition-all";
                 heroIconBox.className = "w-12 h-12 rounded-2xl bg-red-500 text-white flex items-center justify-center shrink-0 font-bold shadow-lg";
-                heroIcon.setAttribute('data-lucide', 'x-circle');
-                heroTitle.innerText = "Pedido Cancelado / Recusado";
+                heroIcon.setAttribute('data-lucide', st.icon);
+                heroTitle.innerText = st.title;
                 heroTitle.className = "font-black text-sm text-red-300 uppercase tracking-wide leading-tight";
-                heroDesc.innerText = "Este pedido foi cancelado ou não pôde ser atendido no momento. Entre em contato com a loja.";
+                heroDesc.innerText = st.desc;
                 progressBar.style.width = "0%";
             }
 

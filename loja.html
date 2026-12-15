@@ -2881,8 +2881,10 @@
                 : (isServiceNiche ? 'Entrega Digital / Presencial' : (isBookingNiche ? 'Atendimento no Local' : 'Retirada na Loja'));
             const trackEmoji = isFoodNiche ? '🛵' : (isServiceNiche ? '✨' : (isBookingNiche ? '📅' : '📦'));
 
-            // Link de rastreio em tempo real no WhatsApp
-            message += `\n\n${trackEmoji} *Acompanhe seu pedido em tempo real:* \n${trackingUrl}`;
+            // Link de rastreio em tempo real no WhatsApp apenas na modalidade Direto no Painel
+            if (isDirectPanelFlow) {
+                message += `\n\n${trackEmoji} *Acompanhe seu pedido em tempo real:* \n${trackingUrl}`;
+            }
 
             // SALVAMENTO EM TEMPO REAL NO FIRESTORE (GESTOR DE PEDIDOS ESTILO IFOOD)
             const orderDoc = {
@@ -2929,20 +2931,22 @@
                 console.warn("Erro ao enviar pedido para o Gestor em tempo real:", e);
             }
 
-            // Salva último pedido ativo no localStorage + snapshot instantâneo na sessão
-            try {
-                localStorage.setItem('last_active_order', JSON.stringify({
-                    orderNumber: orderNumStr,
-                    orderId: createdOrderId,
-                    storeSlug: currentStoreId,
-                    storeType: storeNiche,
-                    total: finalTotal,
-                    timestamp: Date.now()
-                }));
-                if (createdOrderId) {
-                    sessionStorage.setItem('last_order_snapshot_' + createdOrderId, JSON.stringify({ id: createdOrderId, ...orderDoc }));
-                }
-            } catch(e){}
+            // Salva último pedido ativo no localStorage + snapshot instantâneo apenas na modalidade Direto no Painel
+            if (isDirectPanelFlow) {
+                try {
+                    localStorage.setItem('last_active_order', JSON.stringify({
+                        orderNumber: orderNumStr,
+                        orderId: createdOrderId,
+                        storeSlug: currentStoreId,
+                        storeType: storeNiche,
+                        total: finalTotal,
+                        timestamp: Date.now()
+                    }));
+                    if (createdOrderId) {
+                        sessionStorage.setItem('last_order_snapshot_' + createdOrderId, JSON.stringify({ id: createdOrderId, ...orderDoc }));
+                    }
+                } catch(e){}
+            }
 
             if (isDirectPanelFlow) {
                 await Promise.race([saveOrderPromise, new Promise(r => setTimeout(r, 2500))]);
@@ -2957,9 +2961,8 @@
             if (whatsapp.length <= 11) whatsapp = '55' + whatsapp;
             window.openResilientWhatsApp(whatsapp, message);
 
-            // Abre modal de acompanhamento na loja e limpa carrinho
+            // Limpa carrinho sem exibir modal de rastreio quando o envio é direto para o WhatsApp
             setTimeout(() => {
-                window.showOrderSuccessTrackingModal(orderNumStr, currentStoreId, trackingUrl);
                 if (typeof window.clearCartAfterCheckout === 'function') {
                     window.clearCartAfterCheckout();
                 }
@@ -3033,6 +3036,7 @@
                 const oldFloater = document.getElementById('floating-order-tracker');
                 if (oldFloater) oldFloater.remove();
 
+                if (!storeData || storeData.orderFlow !== 'panel') return;
                 if (!saved) return;
                 const parsed = JSON.parse(saved);
                 if (!parsed || !parsed.orderNumber) return;
@@ -8163,7 +8167,9 @@
             const trackEmoji = isFoodNiche ? '🛵' : (isServiceNiche ? '✨' : (isBookingNiche ? '📅' : '📦'));
 
             const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanOrderNum)}&s=${encodeURIComponent(currentStoreId)}${createdOrderId ? `&oid=${encodeURIComponent(createdOrderId)}` : ''}`;
-            message += `\n\n${trackEmoji} *Acompanhe seu pedido:*\n${trackingUrl}`;
+            if (isDirectPanelFlow) {
+                message += `\n\n${trackEmoji} *Acompanhe seu pedido:*\n${trackingUrl}`;
+            }
 
             const orderDoc = {
                 storeSlug: currentStoreId,
@@ -8210,19 +8216,21 @@
                 console.warn("Erro ao salvar pedido do cardápio:", e);
             }
 
-            try {
-                localStorage.setItem('last_active_order', JSON.stringify({
-                    orderNumber: orderNumStr,
-                    orderId: createdOrderId,
-                    storeSlug: currentStoreId,
-                    storeType: storeNiche,
-                    total: finalTotal,
-                    timestamp: Date.now()
-                }));
-                if (createdOrderId) {
-                    sessionStorage.setItem('last_order_snapshot_' + createdOrderId, JSON.stringify({ id: createdOrderId, ...orderDoc }));
-                }
-            } catch (e) {}
+            if (isDirectPanelFlow) {
+                try {
+                    localStorage.setItem('last_active_order', JSON.stringify({
+                        orderNumber: orderNumStr,
+                        orderId: createdOrderId,
+                        storeSlug: currentStoreId,
+                        storeType: storeNiche,
+                        total: finalTotal,
+                        timestamp: Date.now()
+                    }));
+                    if (createdOrderId) {
+                        sessionStorage.setItem('last_order_snapshot_' + createdOrderId, JSON.stringify({ id: createdOrderId, ...orderDoc }));
+                    }
+                } catch (e) {}
+            }
 
             if (isDirectPanelFlow) {
                 await Promise.race([saveOrderPromise, new Promise(r => setTimeout(r, 2500))]);
@@ -8238,7 +8246,6 @@
             }
 
             setTimeout(() => {
-                window.showOrderSuccessTrackingModal(orderNumStr, currentStoreId, trackingUrl);
                 window.clearCartAfterCheckout();
             }, 600);
         };

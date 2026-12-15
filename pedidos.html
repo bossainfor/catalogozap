@@ -257,7 +257,7 @@
                 </div>
                 <div class="w-px h-4 bg-slate-800"></div>
                 <div class="flex items-center gap-1.5">
-                    <span class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Na Cozinha:</span>
+                    <span id="stat-in-progress-label" class="text-[10px] uppercase tracking-wider font-bold text-slate-400">Em Andamento:</span>
                     <span id="stat-in-kitchen" class="font-mono font-black text-yellow-400">0</span>
                 </div>
             </div>
@@ -268,10 +268,10 @@
                     Novos (<span id="mobile-badge-pending">0</span>)
                 </button>
                 <button onclick="window.selectMobileTab('preparing')" id="tab-btn-preparing" class="px-3 py-1 bg-slate-800 text-slate-400 rounded-lg text-xs font-bold whitespace-nowrap">
-                    Preparo (<span id="mobile-badge-preparing">0</span>)
+                    <span id="mobile-label-preparing">Preparo</span> (<span id="mobile-badge-preparing">0</span>)
                 </button>
                 <button onclick="window.selectMobileTab('ready')" id="tab-btn-ready" class="px-3 py-1 bg-slate-800 text-slate-400 rounded-lg text-xs font-bold whitespace-nowrap">
-                    Prontos (<span id="mobile-badge-ready">0</span>)
+                    <span id="mobile-label-ready">Prontos</span> (<span id="mobile-badge-ready">0</span>)
                 </button>
                 <button onclick="window.selectMobileTab('completed')" id="tab-btn-completed" class="px-3 py-1 bg-slate-800 text-slate-400 rounded-lg text-xs font-bold whitespace-nowrap">
                     Concluídos (<span id="mobile-badge-completed">0</span>)
@@ -295,24 +295,24 @@
                     <div id="col-list-pending" class="flex-1 p-2 sm:p-3 overflow-y-auto space-y-3 custom-scrollbar"></div>
                 </div>
 
-                <!-- COLUNA 2: 🔵 EM PREPARO / COZINHA -->
+                <!-- COLUNA 2: 🔵 EM PREPARO / SEPARAÇÃO / PRODUÇÃO -->
                 <div id="col-container-preparing" class="flex flex-col bg-slate-900/80 rounded-2xl border border-blue-500/30 overflow-hidden shadow-xl h-full">
                     <div class="p-3 bg-gradient-to-r from-blue-950/60 to-slate-900 border-b border-blue-500/30 flex items-center justify-between shrink-0">
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-blue-400"></span>
-                            <h2 class="font-black text-xs uppercase tracking-wider text-blue-300">2. Em Preparo</h2>
+                            <h2 id="col-title-preparing" class="font-black text-xs uppercase tracking-wider text-blue-300">2. Em Preparo</h2>
                         </div>
                         <span id="col-count-preparing" class="px-2.5 py-0.5 bg-blue-500 text-white rounded-full text-xs font-black font-mono">0</span>
                     </div>
                     <div id="col-list-preparing" class="flex-1 p-2 sm:p-3 overflow-y-auto space-y-3 custom-scrollbar"></div>
                 </div>
 
-                <!-- COLUNA 3: 🟣 PRONTO / SAIU PARA ENTREGA -->
+                <!-- COLUNA 3: 🟣 PRONTO / ENVIADO -->
                 <div id="col-container-ready" class="flex flex-col bg-slate-900/80 rounded-2xl border border-purple-500/30 overflow-hidden shadow-xl h-full">
                     <div class="p-3 bg-gradient-to-r from-purple-950/60 to-slate-900 border-b border-purple-500/30 flex items-center justify-between shrink-0">
                         <div class="flex items-center gap-2">
                             <span class="w-3 h-3 rounded-full bg-purple-400"></span>
-                            <h2 class="font-black text-xs uppercase tracking-wider text-purple-300">3. Saiu p/ Entrega</h2>
+                            <h2 id="col-title-ready" class="font-black text-xs uppercase tracking-wider text-purple-300">3. Saiu p/ Entrega</h2>
                         </div>
                         <span id="col-count-ready" class="px-2.5 py-0.5 bg-purple-500 text-white rounded-full text-xs font-black font-mono">0</span>
                     </div>
@@ -1008,6 +1008,106 @@
         window.historyPeriod = 'today';
         window.reportPeriod = 'today';
 
+        function getManagerNicheProfile() {
+            const niche = String(window.storeData?.t || window.storeData?.type || 'loja').toLowerCase();
+            if (niche === 'cardapio' || niche === 'acougue') {
+                return {
+                    inProgressStat: 'Na Cozinha:',
+                    colPreparing: '2. Em Preparo',
+                    colReady: '3. Saiu p/ Entrega',
+                    mobilePreparing: 'Preparo',
+                    mobileReady: 'Prontos',
+                    btnReady: 'Pronto / Despachar',
+                    btnReadyIcon: 'bike',
+                    btnComplete: 'Concluir Entrega',
+                    deliveryTag: '🛵 Delivery',
+                    pickupTag: '🏪 Balcão',
+                    badgePreparing: 'Em Preparo',
+                    badgeReady: 'Saiu p/ Entrega',
+                    badgeCompleted: 'Entregue',
+                    waPrep: (custName, orderNum, storeName) => `Olá ${custName}! Seu pedido *${orderNum}* na loja *${storeName}* foi confirmado e já está sendo preparado com muito carinho! 👨‍🍳🔥`,
+                    waReady: (custName, orderNum) => `Olá ${custName}! Seu pedido *${orderNum}* acabou de sair para entrega! 🛵💨 Fique atento(a) para receber.`,
+                    waDone: (custName, orderNum) => `Olá ${custName}! Seu pedido *${orderNum}* foi entregue! Esperamos que goste. Obrigado pela preferência! ⭐`,
+                    waTrackEmoji: '🛵'
+                };
+            }
+            if (niche === 'servicos' || niche === 'portfolio') {
+                return {
+                    inProgressStat: 'Em Produção:',
+                    colPreparing: '2. Em Produção',
+                    colReady: '3. Pronto / Envio',
+                    mobilePreparing: 'Produção',
+                    mobileReady: 'Prontos',
+                    btnReady: 'Marcar Pronto',
+                    btnReadyIcon: 'sparkles',
+                    btnComplete: 'Concluir Serviço',
+                    deliveryTag: '📍 Atendimento',
+                    pickupTag: '💻 Digital / Local',
+                    badgePreparing: 'Em Produção',
+                    badgeReady: 'Pronto / Envio',
+                    badgeCompleted: 'Concluído',
+                    waPrep: (custName, orderNum, storeName) => `Olá ${custName}! Sua solicitação *${orderNum}* em *${storeName}* foi confirmada e já está em produção! ✨`,
+                    waReady: (custName, orderNum) => `Olá ${custName}! Seu pedido/serviço *${orderNum}* já está pronto! ✨`,
+                    waDone: (custName, orderNum) => `Olá ${custName}! Seu atendimento *${orderNum}* foi concluído! Obrigado pela confiança! ⭐`,
+                    waTrackEmoji: '✨'
+                };
+            }
+            if (niche === 'salao' || niche === 'barbearia' || niche === 'clinica') {
+                return {
+                    inProgressStat: 'Em Atendimento:',
+                    colPreparing: '2. Confirmados',
+                    colReady: '3. Prontos / Vez',
+                    mobilePreparing: 'Confirm.',
+                    mobileReady: 'Prontos',
+                    btnReady: 'Pronto p/ Atender',
+                    btnReadyIcon: 'sparkles',
+                    btnComplete: 'Concluir',
+                    deliveryTag: '🚗 Domicílio',
+                    pickupTag: '📍 No Local',
+                    badgePreparing: 'Confirmado',
+                    badgeReady: 'Pronto',
+                    badgeCompleted: 'Concluído',
+                    waPrep: (custName, orderNum, storeName) => `Olá ${custName}! Seu atendimento *${orderNum}* em *${storeName}* foi confirmado! 📅`,
+                    waReady: (custName, orderNum) => `Olá ${custName}! Está tudo pronto para o seu atendimento *${orderNum}*! ✨`,
+                    waDone: (custName, orderNum) => `Olá ${custName}! Seu atendimento *${orderNum}* foi concluído! Obrigado pela preferência! ⭐`,
+                    waTrackEmoji: '📅'
+                };
+            }
+            return {
+                inProgressStat: 'Em Separação:',
+                colPreparing: '2. Separando',
+                colReady: '3. Enviado / Pronto',
+                mobilePreparing: 'Separando',
+                mobileReady: 'Enviados',
+                btnReady: 'Enviar / Pronto Retirar',
+                btnReadyIcon: 'truck',
+                btnComplete: 'Concluir Pedido',
+                deliveryTag: '📦 Envio',
+                pickupTag: '🏬 Retirada Loja',
+                badgePreparing: 'Separando',
+                badgeReady: 'Enviado / Pronto',
+                badgeCompleted: 'Entregue',
+                waPrep: (custName, orderNum, storeName) => `Olá ${custName}! Seu pedido *${orderNum}* na loja *${storeName}* foi confirmado e já está em separação! 📦`,
+                waReady: (custName, orderNum) => `Olá ${custName}! Seu pedido *${orderNum}* já foi enviado / está pronto para retirada! 📦`,
+                waDone: (custName, orderNum) => `Olá ${custName}! Seu pedido *${orderNum}* foi entregue! Obrigado por comprar conosco! ⭐`,
+                waTrackEmoji: '📦'
+            };
+        }
+
+        function applyNicheLabelsToManager() {
+            const p = getManagerNicheProfile();
+            const statLbl = document.getElementById('stat-in-progress-label');
+            if (statLbl) statLbl.innerText = p.inProgressStat;
+            const colPrep = document.getElementById('col-title-preparing');
+            if (colPrep) colPrep.innerText = p.colPreparing;
+            const colReady = document.getElementById('col-title-ready');
+            if (colReady) colReady.innerText = p.colReady;
+            const mobPrep = document.getElementById('mobile-label-preparing');
+            if (mobPrep) mobPrep.innerText = p.mobilePreparing;
+            const mobReady = document.getElementById('mobile-label-ready');
+            if (mobReady) mobReady.innerText = p.mobileReady;
+        }
+
         // Helpers de Formatação e Datas
         function formatCurrency(val) {
             const num = typeof val === 'number' ? val : parseFloat(String(val || '0').replace(',', '.'));
@@ -1280,6 +1380,7 @@
                 const storeDocSnap = await window.firebaseUtils.getDoc(window.firebaseUtils.doc(window.db, "stores", storeId));
                 if (storeDocSnap.exists()) {
                     window.storeData = storeDocSnap.data();
+                    applyNicheLabelsToManager();
                     document.getElementById('store-title').innerText = window.storeData.n || window.storeData.name || storeId;
                     if (window.storeData.lg || window.storeData.logo) {
                         const logoUrl = window.storeData.lg || window.storeData.logo;
@@ -1444,6 +1545,7 @@
                 `;
             }
 
+            const np = getManagerNicheProfile();
             return ordersList.map(order => {
                 const isPending = status === 'pending';
                 const orderNum = order.orderNumber || ('#' + (order.id || '').slice(0, 4));
@@ -1477,7 +1579,7 @@
                     actionButtonsHTML = `
                         <div class="mt-3 pt-3 border-t border-slate-800 flex gap-2">
                             <button onclick="window.updateOrderStatus('${order.id}', 'ready')" class="flex-1 py-2.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer">
-                                <i data-lucide="bike" class="w-4 h-4"></i> Pronto / Despachar
+                                <i data-lucide="${np.btnReadyIcon}" class="w-4 h-4"></i> ${np.btnReady}
                             </button>
                         </div>
                     `;
@@ -1485,7 +1587,7 @@
                     actionButtonsHTML = `
                         <div class="mt-3 pt-3 border-t border-slate-800 flex gap-2">
                             <button onclick="window.updateOrderStatus('${order.id}', 'completed')" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg active:scale-95 transition-all cursor-pointer">
-                                <i data-lucide="check-circle" class="w-4 h-4"></i> Concluir Entrega
+                                <i data-lucide="check-circle" class="w-4 h-4"></i> ${np.btnComplete}
                             </button>
                         </div>
                     `;
@@ -1512,7 +1614,7 @@
                                 <span class="text-[11px] text-slate-400 font-bold">${timeAgo}</span>
                             </div>
                             <span class="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider ${isDelivery ? 'bg-orange-500/20 text-orange-400 border border-orange-500/30' : 'bg-blue-500/20 text-blue-400 border border-blue-500/30'}">
-                                ${isDelivery ? '🛵 Delivery' : '🏪 Balcão'}
+                                ${isDelivery ? np.deliveryTag : np.pickupTag}
                             </span>
                         </div>
 
@@ -1652,6 +1754,7 @@
                 return;
             }
 
+            const npHist = getManagerNicheProfile();
             container.innerHTML = list.map(order => {
                 const orderNum = order.orderNumber || ('#' + (order.id || '').slice(0, 4));
                 const dateStr = new Date(order.timestamp || Date.now()).toLocaleString('pt-BR');
@@ -1659,11 +1762,11 @@
                 
                 let statusBadge = `<span class="px-2.5 py-1 bg-yellow-500/20 text-yellow-400 border border-yellow-500/40 rounded-lg text-[10px] font-black uppercase">Pendente</span>`;
                 if (order.status === 'preparing') {
-                    statusBadge = `<span class="px-2.5 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/40 rounded-lg text-[10px] font-black uppercase">Em Preparo</span>`;
+                    statusBadge = `<span class="px-2.5 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/40 rounded-lg text-[10px] font-black uppercase">${npHist.badgePreparing}</span>`;
                 } else if (order.status === 'ready') {
-                    statusBadge = `<span class="px-2.5 py-1 bg-purple-500/20 text-purple-400 border border-purple-500/40 rounded-lg text-[10px] font-black uppercase">Saiu p/ Entrega</span>`;
+                    statusBadge = `<span class="px-2.5 py-1 bg-purple-500/20 text-purple-400 border border-purple-500/40 rounded-lg text-[10px] font-black uppercase">${npHist.badgeReady}</span>`;
                 } else if (order.status === 'completed') {
-                    statusBadge = `<span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded-lg text-[10px] font-black uppercase">Entregue</span>`;
+                    statusBadge = `<span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 rounded-lg text-[10px] font-black uppercase">${npHist.badgeCompleted}</span>`;
                 } else if (order.status === 'cancelled') {
                     statusBadge = `<span class="px-2.5 py-1 bg-red-500/20 text-red-400 border border-red-500/40 rounded-lg text-[10px] font-black uppercase">Cancelado</span>`;
                 }
@@ -1681,7 +1784,7 @@
                             <div class="flex items-center gap-2">
                                 ${statusBadge}
                                 <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${isDelivery ? 'bg-orange-500/10 text-orange-400 border border-orange-500/30' : 'bg-blue-500/10 text-blue-400 border border-blue-500/30'}">
-                                    ${isDelivery ? '🛵 Delivery' : '🏪 Balcão'}
+                                    ${isDelivery ? npHist.deliveryTag : npHist.pickupTag}
                                 </span>
                             </div>
                         </div>
@@ -2042,19 +2145,21 @@
             const custName = name || 'Cliente';
             const cleanNum = (orderNum || '').replace('#', '').trim();
             const trackingUrl = `${window.location.origin}/rastreio.html?pedido=${encodeURIComponent(cleanNum)}&s=${encodeURIComponent(window.currentStoreId || '')}`;
+            const np = getManagerNicheProfile();
+            const storeName = window.storeData?.n || window.storeData?.name || 'nossa loja';
 
             let msg = '';
             if (status === 'pending' || status === 'preparing') {
-                msg = `Olá ${custName}! Seu pedido *${orderNum}* na loja *${window.storeData?.n || 'nossa loja'}* foi confirmado e já está sendo preparado com muito carinho! 👨‍🍳🔥`;
+                msg = np.waPrep(custName, orderNum, storeName);
             } else if (status === 'ready') {
-                msg = `Olá ${custName}! Seu pedido *${orderNum}* acabou de sair para entrega! 🛵💨 Fique atento(a) para receber.`;
+                msg = np.waReady(custName, orderNum);
             } else if (status === 'completed') {
-                msg = `Olá ${custName}! Seu pedido *${orderNum}* foi entregue! Esperamos que goste. Obrigado pela preferência! ⭐`;
+                msg = np.waDone(custName, orderNum);
             } else {
-                msg = `Olá ${custName}! Referente ao seu pedido *${orderNum}* na nossa loja.`;
+                msg = `Olá ${custName}! Referente ao seu pedido *${orderNum}* em *${storeName}*.`;
             }
 
-            msg += `\n\n🛵 *Acompanhe ao vivo pelo rastreio:* \n${trackingUrl}`;
+            msg += `\n\n${np.waTrackEmoji} *Acompanhe ao vivo pelo link:* \n${trackingUrl}`;
 
             if (cleanPhone) {
                 const target = cleanPhone.length <= 11 ? '55' + cleanPhone : cleanPhone;
@@ -2170,8 +2275,10 @@
             }
 
             const orderNumStr = '#' + String(Math.floor(1000 + Math.random() * 9000));
+            const storeNiche = String(window.storeData?.t || window.storeData?.type || 'loja').toLowerCase();
             const newOrderDoc = {
                 storeSlug: window.currentStoreId,
+                storeType: storeNiche,
                 storeWhatsapp: (window.storeData?.w || window.storeData?.whatsapp || '').replace(/\D/g, ''),
                 storeName: window.storeData?.n || window.storeData?.name || '',
                 orderNumber: orderNumStr,
